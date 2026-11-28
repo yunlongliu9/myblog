@@ -208,6 +208,34 @@ def diagnostic_token(value):
     return value if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9_.-]{1,100}", value) else None
 
 
+def openai_error_fields(payload):
+    response = payload.get("response")
+    response = response if isinstance(response, dict) else {}
+    incomplete = response.get("incomplete_details")
+    incomplete = incomplete if isinstance(incomplete, dict) else {}
+    error = response.get("error") or payload.get("error")
+    error = error if isinstance(error, dict) else {}
+    code = incomplete.get("reason") or error.get("code") or payload.get("code")
+    error_type = error.get("type") or payload.get("type")
+    if not code and isinstance(error_type, str) and error_type in API_ERRORS:
+        code = error_type
+    return code, error_type, error.get("param") or payload.get("param"), error.get("message") or payload.get("message")
+
+
+def provider_log_message(value, private_values):
+    if not isinstance(value, str):
+        return None
+    # Provider errors sometimes quote inputs or include a masked API credential.
+    for private in private_values:
+        if private:
+            value = value.replace(private, "[redacted]")
+    value = re.sub(r"(?i)\b(?:sk-|bearer\s+)[^\s,;]+|data:[^\s]+|https?://[^\s]+|"
+                   r"[\w.+-]+@[\w.-]+\.[a-z]{2,}|[A-Za-z0-9+/=_*.-]{64,}",
+                   "[redacted]", value)
+    value = re.sub(r"""(?:"[^"]*"|'[^']*'|`[^`]*`)""", "[redacted]", value)
+    return " ".join(value.split())[:800]
+
+
 def upstream_message(code, *, status=None):
     if code in API_ERRORS:
         return API_ERRORS[code]
@@ -298,7 +326,12 @@ class Handler(BaseHTTPRequestHandler):
 
         request_id = None
 
-        def emit_failure(event_type, code=None, status=None):
+        private_values = [os.environ.get("OPENAI_API_KEY"), os.environ.get("COVER_LETTER_PASSWORD"), job]
+        private_values.extend(value for item in profile
+                              for value in (item.get("file"), item.get("filename"), item.get("text")))
+
+        def emit_failure(event_type, fields=(None, None, None, None), status=None):
+            code, error_type, parameter, provider_message = fields
             code = diagnostic_token(code)
             details = [event_type]
             if status is not None:
@@ -308,7 +341,14 @@ class Handler(BaseHTTPRequestHandler):
             if request_id:
                 details.append(request_id)
             diagnostic = " / ".join(details)
-            print(f"Cover letter OpenAI failure: {diagnostic}", flush=True)
+            diagnostic_log = {
+                "event": event_type, "http_status": status, "code": code,
+                "error_type": diagnostic_token(error_type), "parameter": diagnostic_token(parameter),
+                "request_id": request_id, "provider_message": provider_log_message(provider_message, private_values),
+            }
+            print("Cover letter OpenAI failure: " + json.dumps(
+                {key: value for key, value in diagnostic_log.items() if value is not None}, ensure_ascii=False
+            ), flush=True)
             emit("error", message=upstream_message(code, status=status) + f"〔{diagnostic}〕")
 
         try:
@@ -337,23 +377,19 @@ class Handler(BaseHTTPRequestHandler):
                         emit("error", message="模型已完成请求，但没有返回求职信正文。")
                     return
                 elif event_type in {"error", "response.failed", "response.incomplete", "response.cancelled"}:
-                    response = event.get("response") or {}
-                    error = response.get("error") or event
-                    code = (response.get("incomplete_details") or {}).get("reason") or error.get("code")
-                    emit_failure(event_type, code)
+                    emit_failure(event_type, openai_error_fields(event))
                     return
             emit("error", message="OpenAI 的流式连接提前结束，请重试。")
         except (BrokenPipeError, ConnectionResetError):
             pass
         except HTTPError as error:
             try:
-                body = json.loads(error.read(32_768))
-                code = body["error"].get("code") or body["error"].get("type")
-            except (OSError, ValueError, KeyError, AttributeError, TypeError):
-                code = None
+                fields = openai_error_fields(json.loads(error.read(32_768)))
+            except (OSError, ValueError, AttributeError, TypeError):
+                fields = (None, None, None, None)
             request_id = diagnostic_token(error.headers.get("x-request-id")) if error.headers else None
             try:
-                emit_failure("upstream_http_error", code, status=error.code)
+                emit_failure("upstream_http_error", fields, status=error.code)
             except (BrokenPipeError, ConnectionResetError):
                 pass
         except (OSError, ValueError):
