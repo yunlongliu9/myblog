@@ -183,6 +183,7 @@ API_ERRORS = {
     "max_output_tokens": "模型达到输出额度，未能写完。请减少本次上传的材料后重试。",
     "content_filter": "OpenAI 内容过滤中止了本次生成，请检查提交的材料。",
     "context_length_exceeded": "本次输入超过模型可处理的长度，请减少文件或缩短岗位描述。",
+    "credit_balance_exhausted": "OpenAI API 余额已用完。请在 OpenAI Platform 为此密钥所属的组织充值后再试。",
     "insufficient_quota": "OpenAI API 额度不足，请检查项目计费和余额。",
     "rate_limit_exceeded": "OpenAI API 请求已达速率限制，请稍后重试。",
     "invalid_api_key": "服务器配置的 OpenAI API 密钥无效。",
@@ -236,9 +237,11 @@ def provider_log_message(value, private_values):
     return " ".join(value.split())[:800]
 
 
-def upstream_message(code, *, status=None):
+def upstream_message(code, *, error_type=None, status=None):
     if code in API_ERRORS:
         return API_ERRORS[code]
+    if error_type in API_ERRORS:
+        return API_ERRORS[error_type]
     if status in HTTP_ERRORS:
         return HTTP_ERRORS[status]
     if status is not None and 500 <= status < 600:
@@ -349,7 +352,7 @@ class Handler(BaseHTTPRequestHandler):
             print("Cover letter OpenAI failure: " + json.dumps(
                 {key: value for key, value in diagnostic_log.items() if value is not None}, ensure_ascii=False
             ), flush=True)
-            emit("error", message=upstream_message(code, status=status) + f"〔{diagnostic}〕")
+            emit("error", message=upstream_message(code, error_type=diagnostic_token(error_type), status=status) + f"〔{diagnostic}〕")
 
         try:
             emit("research")
