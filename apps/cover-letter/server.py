@@ -3,12 +3,15 @@ import binascii
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 import json
+from http.client import HTTPException
 import os
 import re
 from pathlib import Path
 import secrets
+import socket
+import ssl
 from threading import BoundedSemaphore
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
@@ -277,6 +280,33 @@ def upstream_message(code, *, error_type=None, status=None):
     return "Gemini 未能完成求职信生成。"
 
 
+def connection_failure(error):
+    cause = error.reason if isinstance(error, URLError) else error
+    for kind, category in (
+        (ssl.SSLCertVerificationError, "tls_certificate"),
+        (ssl.SSLError, "tls"),
+        (socket.gaierror, "dns"),
+        (TimeoutError, "timeout"),
+        (ConnectionError, "connection"),
+        (HTTPException, "http_protocol"),
+        (ValueError, "invalid_response"),
+    ):
+        if isinstance(cause, kind):
+            break
+    else:
+        category = "transport"
+    details = {"category": category, "exception": type(cause).__name__}
+    for field in ("errno", "verify_code"):
+        value = getattr(cause, field, None)
+        if isinstance(value, int):
+            details[field] = value
+    return details
+
+
+def log_gemini_failure(stage, **details):
+    print("Cover letter Gemini failure: " + json.dumps({"stage": stage, **details}), flush=True)
+
+
 class Handler(BaseHTTPRequestHandler):
     def send_headers(self, status, mime, length=None, **extra):
         self.send_response(status)
@@ -351,9 +381,15 @@ class Handler(BaseHTTPRequestHandler):
     def stream(self, job, profile):
         self.send_headers(200, "application/x-ndjson; charset=utf-8", X_Accel_Buffering="no")
 
+        class ClientDisconnected(Exception):
+            pass
+
         def emit(kind, **fields):
-            self.wfile.write((json.dumps({"type": kind, **fields}, ensure_ascii=False) + "\n").encode())
-            self.wfile.flush()
+            try:
+                self.wfile.write((json.dumps({"type": kind, **fields}, ensure_ascii=False) + "\n").encode())
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError) as error:
+                raise ClientDisconnected from error
 
         request_id = None
 
@@ -377,16 +413,19 @@ class Handler(BaseHTTPRequestHandler):
                 "error_type": error_type, "request_id": request_id,
                 "provider_message": provider_log_message(fields.get("provider_message"), private_values),
             }
-            print("Cover letter Gemini failure: " + json.dumps(
-                {key: value for key, value in diagnostic_log.items() if value is not None}, ensure_ascii=False
-            ), flush=True)
+            log_gemini_failure("draft", **{key: value for key, value in diagnostic_log.items() if value is not None})
             emit("error", message=upstream_message(code, error_type=error_type, status=status) + f"〔{diagnostic}〕")
 
         try:
             emit("research")
             try:
                 notes, sources, suggestions = research(job)
-            except (OSError, ValueError):
+            except HTTPError as error:
+                log_gemini_failure("research", category="upstream_http_error", http_status=error.code)
+                error.close()
+                notes, sources, suggestions = "", [], ""
+            except (OSError, ValueError, HTTPException) as error:
+                log_gemini_failure("research", **connection_failure(error))
                 notes, sources, suggestions = "", [], ""
             emit("draft", sources=sources, suggestions=suggestions, researched=bool(notes and sources),
                  scanning=any("pdf" in item for item in profile))
@@ -410,23 +449,28 @@ class Handler(BaseHTTPRequestHandler):
                 elif event_type == "error":
                     emit_failure("generation_failed", event)
                     return
+            log_gemini_failure("draft", category="incomplete_stream", request_id=request_id)
             emit("error", message="Gemini 的流式连接提前结束，请重试。")
-        except (BrokenPipeError, ConnectionResetError):
+        except ClientDisconnected:
             pass
         except HTTPError as error:
             try:
                 fields = gemini_error_fields(json.loads(error.read(32_768)))
-            except (OSError, ValueError, AttributeError, TypeError):
+            except (OSError, ValueError, AttributeError, TypeError, HTTPException):
                 fields = {}
+            finally:
+                error.close()
             request_id = diagnostic_token(error.headers.get("x-goog-request-id") or error.headers.get("x-request-id")) if error.headers else None
             try:
                 emit_failure("upstream_http_error", fields, status=error.code)
-            except (BrokenPipeError, ConnectionResetError):
+            except ClientDisconnected:
                 pass
-        except (OSError, ValueError):
+        except (OSError, ValueError, HTTPException) as error:
+            details = connection_failure(error)
+            log_gemini_failure("draft", request_id=request_id, **details)
             try:
-                emit("error", message="连接 Gemini 时发生错误或超时，请稍后重试。")
-            except (BrokenPipeError, ConnectionResetError):
+                emit("error", message=f"Gemini 生成阶段连接失败。〔{details['category']}〕")
+            except ClientDisconnected:
                 pass
 
 
