@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anschreiben · 求职信</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./app.js"></script>
+</head>
+<body>
+<header><nav class="wrap"><a href="/services">返回 Services</a><a href="/services/franken-job-radar/">Franken Job Radar</a></nav></header>
+<main class="wrap">
+  <h1>Anschreiben <span>求职信</span></h1>
+  <p class="intro">结合你的背景和岗位信息，生成一封针对该公司的德语或英语求职信。</p>
+  <form id="letter-form">
+    <section aria-labelledby="profile-heading">
+      <h2 id="profile-heading"><label for="profile">个人背景文件</label></h2>
+      <p id="profile-help">上传简历、项目说明或求职画像。支持 PDF、DOCX、TXT 和 Markdown，最多 10 份，每份最多 2 MiB，合计最多 10 MiB。</p>
+      <input type="file" id="profile" accept=".pdf,.docx,.txt,.md" multiple required aria-describedby="profile-help">
+      <ul id="files"></ul>
+    </section>
+    <section aria-labelledby="vacancy-heading">
+      <h2 id="vacancy-heading"><label for="vacancy">岗位信息</label></h2>
+      <p id="vacancy-help">粘贴职位描述，最好包含公司名和岗位名称。输出语言跟随岗位描述，无法判断时使用德语。</p>
+      <textarea id="vacancy" rows="10" required aria-describedby="vacancy-help counter"></textarea>
+      <p id="counter" class="counter"></p>
+      <p class="privacy">点击生成会把背景文件中的文字和岗位信息发送给 OpenAI。网站不会保存文件或求职信。</p>
+      <button type="submit" id="generate">生成求职信</button>
+      <p id="status" role="status"></p>
+    </section>
+  </form>
+  <section class="output" aria-labelledby="output-heading">
+    <div class="output-heading"><h2 id="output-heading"><label for="letter">求职信草稿</label></h2><button id="copy" type="button" disabled>复制求职信</button></div>
+    <textarea id="letter" rows="15" readonly placeholder="生成的求职信会实时显示在这里。"></textarea>
+    <p id="copy-status" role="status"></p>
+    <details id="research" hidden><summary>公司和岗位信息来源</summary><ul id="sources"></ul></details>
+  </section>
+</main>
+</body>
+</html>

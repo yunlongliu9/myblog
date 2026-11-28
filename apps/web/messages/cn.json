@@ -1,5 +1,8 @@
 {
   "Services": {
+    "letterTitle": "求职信",
+    "letterDescription": "结合个人背景和岗位描述生成德语或英语求职信。",
+    "openLetter": "打开求职信工具",
     "title": "服务",
     "radarDescription": "每周更新弗兰肯地区企业官网的 IT 和数字化岗位，包括在读工作、实习及毕业后岗位。",
     "openRadar": "打开求职雷达",

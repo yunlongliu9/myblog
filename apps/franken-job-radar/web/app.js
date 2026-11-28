@@ -6,6 +6,7 @@ const showIncomplete = $("show-incomplete");
 const incompleteView = $("incomplete-view");
 const coverageFilter = $("coverage-filter");
 const messages = {
+  coverLetter: ["Write a cover letter", "Anschreiben erstellen", "生成求职信"],
   title: ["Franken Job Radar", "Jobsuche in Franken", "弗兰肯求职雷达"],
   back: ["Back to Services", "Zurück zu Services", "返回服务页"],
   region: ["UPPER FRANCONIA / MIDDLE FRANCONIA / LOWER FRANCONIA", "OBERFRANKEN / MITTELFRANKEN / UNTERFRANKEN", "上弗兰肯 / 中弗兰肯 / 下弗兰肯"],

@@ -13,6 +13,12 @@ export default async function ServicesPage() {
       action: t("openRadar"),
     },
     {
+      title: t("letterTitle"),
+      description: t("letterDescription"),
+      href: "/services/cover-letter/",
+      action: t("openLetter"),
+    },
+    {
       title: t("foodTitle"),
       description: t("foodDescription"),
       href: "/service/food/",

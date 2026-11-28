@@ -1,5 +1,8 @@
 {
   "Services": {
+    "letterTitle": "Anschreiben",
+    "letterDescription": "Erstelle ein passendes deutsches oder englisches Anschreiben aus deinem Profil und einer Stellenanzeige.",
+    "openLetter": "Anschreiben erstellen",
     "title": "Services",
     "radarDescription": "Wöchentlich aktualisierte IT- und Digitalisierungsstellen von Karriereseiten aus ganz Franken. Für Werkstudierende, Praktikantinnen und Praktikanten sowie Berufseinsteigende.",
     "openRadar": "Jobradar öffnen",

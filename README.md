@@ -87,3 +87,26 @@ docker compose restart nginx
 curl.exe --fail --location http://localhost/service/food
 curl.exe --fail http://localhost/service/food/offers.json
 ```
+
+## Anschreiben at /services/cover-letter/
+
+Open the cover letter tool from Services or the bottom of Franken Job Radar. Sign in with username `radar` and the password configured on the host. Upload up to 10 PDF, DOCX, TXT or Markdown files and paste a vacancy of up to 100,000 characters. Scanned PDFs need searchable text. The draft is streamed in the language of the vacancy, with German as the fallback.
+
+The service sends the vacancy to OpenAI for public company and role research. It then sends the extracted profile text, vacancy and verified research notes to OpenAI for drafting. It does not write uploads or drafts to disk. Use a project API key with billing enabled. Keep the password and API key in the Windows checkout's ignored `.env` file.
+
+```dotenv
+OPENAI_API_KEY=your_project_api_key
+COVER_LETTER_PASSWORD=your_long_random_password
+# COVER_LETTER_MODEL=gpt-5-mini
+```
+
+After merging the update on Windows, rebuild the Services page, radar and letter service, then recreate Nginx using the same Compose configuration that publishes its local tunnel port.
+
+```bat
+git -c credential.helper= fetch origin
+git merge origin/main
+docker compose up -d --build --no-deps web franken-job-radar cover-letter
+docker compose up -d --no-deps --force-recreate nginx
+```
+
+Use HTTPS to open the tool on the public site.

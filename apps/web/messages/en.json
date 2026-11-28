@@ -1,5 +1,8 @@
 {
   "Services": {
+    "letterTitle": "Cover Letter",
+    "letterDescription": "Draft a tailored German or English cover letter from your background and a job posting.",
+    "openLetter": "Open cover letter tool",
     "title": "Services",
     "radarDescription": "Weekly listings from employer sites across Franconia for IT and digitalisation roles, including working student positions, internships and graduate jobs.",
     "openRadar": "Open job radar",

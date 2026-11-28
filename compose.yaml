@@ -17,6 +17,15 @@ services:
     volumes:
       - franken-job-radar-data:/app/data
 
+  cover-letter:
+    build:
+      context: ./apps/cover-letter
+    restart: unless-stopped
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      COVER_LETTER_PASSWORD: ${COVER_LETTER_PASSWORD:-}
+      COVER_LETTER_MODEL: ${COVER_LETTER_MODEL:-gpt-5-mini}
+
   nginx:
     image: nginx:alpine
     restart: unless-stopped
@@ -28,6 +37,7 @@ services:
       - web
       - morgenbrief
       - franken-job-radar
+      - cover-letter
 
 volumes:
   franken-job-radar-data:
