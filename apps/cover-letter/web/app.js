@@ -47,7 +47,11 @@ function encode(file) {
   });
 }
 
-function showSources(sources) {
+function showSources(sources, suggestions = "") {
+  const frame = $("search-suggestions");
+  frame.hidden = !suggestions;
+  if (suggestions) frame.srcdoc = suggestions;
+  else frame.removeAttribute("srcdoc");
   $("sources").replaceChildren(...sources.map(({ url, title }) => {
     const item = document.createElement("li");
     const link = document.createElement("a");
@@ -78,7 +82,7 @@ async function readEvents(response) {
         if (event.type === "research") message("正在查询公司和岗位信息…");
         if (event.type === "draft") {
           researched = event.researched;
-          showSources(event.sources);
+          showSources(event.sources, event.suggestions);
           const draft = researched ? "正在撰写求职信…" : "未能核实外部资料，正在根据你提供的信息撰写…";
           message(event.scanning ? "正在识别 PDF 扫描页。 " + draft : draft);
         }

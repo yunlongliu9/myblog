@@ -22,9 +22,9 @@ services:
       context: ./apps/cover-letter
     restart: unless-stopped
     environment:
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       COVER_LETTER_PASSWORD: ${COVER_LETTER_PASSWORD:-}
-      COVER_LETTER_MODEL: ${COVER_LETTER_MODEL:-gpt-5-mini}
+      COVER_LETTER_MODEL: ${COVER_LETTER_MODEL:-gemini-3.8-flash}
 
   nginx:
     image: nginx:alpine

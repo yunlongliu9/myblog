@@ -24,3 +24,5 @@ button:disabled { background: #dbe4f2; color: #41546d; cursor: default; }
 #status:empty, #copy-status:empty, #files:empty { display: none; }
 summary { cursor: pointer; color: #0646b8; }
 #sources { overflow-wrap: anywhere; }
+
+#search-suggestions { width: 100%; height: 6rem; border: 0; }

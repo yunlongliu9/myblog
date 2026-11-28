@@ -24,7 +24,7 @@
       <p id="vacancy-help">粘贴职位描述，最好包含公司名和岗位名称。输出语言跟随岗位描述，无法判断时使用德语。</p>
       <textarea id="vacancy" rows="10" required aria-describedby="vacancy-help counter"></textarea>
       <p id="counter" class="counter"></p>
-      <p class="privacy">点击生成会把背景文件中的文字、含扫描页的 PDF 和岗位信息发送给 OpenAI。网站不会保存文件或求职信。</p>
+      <p class="privacy">点击生成会把背景文件中的文字、含扫描页的 PDF 和岗位信息发送给 Gemini。网站不会保存文件或求职信。</p>
       <button type="submit" id="generate">生成求职信</button>
       <p id="status" role="status"></p>
     </section>
@@ -33,6 +33,7 @@
     <div class="output-heading"><h2 id="output-heading"><label for="letter">求职信草稿</label></h2><button id="copy" type="button" disabled>复制求职信</button></div>
     <textarea id="letter" rows="15" readonly placeholder="生成的求职信会实时显示在这里。"></textarea>
     <p id="copy-status" role="status"></p>
+    <iframe id="search-suggestions" title="Google 搜索建议" sandbox="allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
     <details id="research" hidden><summary>公司和岗位信息来源</summary><ul id="sources"></ul></details>
   </section>
 </main>
