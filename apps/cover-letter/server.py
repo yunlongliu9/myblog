@@ -172,7 +172,7 @@ def gemini_request(instructions, parts, *, tools=None, stream=False, max_tokens=
         if not stream or model != "gemini-4-hydrogen" or error.code != 503:
             raise
         error.close()
-        fallback = "gemini-3.1-flash-lite"
+        fallback = "gemini-3.8-flash"
         print(f"Cover letter Gemini fallback: {model} returned HTTP 503, trying {fallback}", flush=True)
         return open_model(fallback)
 
