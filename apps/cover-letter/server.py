@@ -219,7 +219,7 @@ def letter_events(job, profile, notes):
     parts = [{"text": json.dumps(evidence, ensure_ascii=False)}]
     parts.extend({"inlineData": {"mimeType": "application/pdf", "data": item["pdf"]}}
                  for item in profile if "pdf" in item)
-    with gemini_request(LETTER, parts, stream=True, max_tokens=6500) as response:
+    with gemini_request(LETTER, parts, stream=True, max_tokens=14_000) as response:
         headers = getattr(response, "headers", {})
         request_id = headers.get("x-goog-request-id") or headers.get("x-request-id")
         if request_id:
@@ -247,7 +247,7 @@ def letter_events(job, profile, notes):
 
 
 API_ERRORS = {
-    "MAX_TOKENS": "Gemini 达到输出额度，未能写完。请减少本次上传的材料后重试。",
+    "MAX_TOKENS": "Gemini 达到本次生成的输出上限（14,000 token），求职信未写完。",
     "SAFETY": "Gemini 内容过滤中止了本次生成，请检查提交的材料。",
     "BLOCKLIST": "Gemini 阻止了本次生成，请检查提交的材料。",
     "RECITATION": "Gemini 中止了可能重复外部来源的内容。请缩短岗位原文后重试。",
