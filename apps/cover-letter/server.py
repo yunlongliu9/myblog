@@ -144,23 +144,37 @@ def gemini_request(instructions, parts, *, tools=None, stream=False, max_tokens=
     }
     if tools:
         payload["tools"] = tools
-    request = Request(f"{GEMINI_URL}/{quote(model, safe='')}:{method}", data=json.dumps(payload).encode(), headers={
+    body = json.dumps(payload).encode()
+    headers = {
         "x-goog-api-key": os.environ["GEMINI_API_KEY"],
         "Content-Type": "application/json",
         "Accept": "text/event-stream" if stream else "application/json",
-    })
-    try:
+    }
+
+    def open_model(name):
+        request = Request(f"{GEMINI_URL}/{quote(name, safe='')}:{method}", data=body, headers=headers)
         return urlopen(request, timeout=90)
+
+    try:
+        try:
+            return open_model(model)
+        except HTTPError as error:
+            if not stream or error.code != 503:
+                raise
+            retry_after = error.headers.get("Retry-After") if error.headers else None
+            if retry_after is not None and (not retry_after.isdecimal() or len(retry_after) > 2 or int(retry_after) > 10):
+                raise
+            error.close()
+            sleep(max(2, int(retry_after or 0)))
+            return open_model(model)
     except HTTPError as error:
-        # Retry only before receiving the draft stream, so no text is duplicated.
-        if not stream or error.code != 503:
-            raise
-        retry_after = error.headers.get("Retry-After") if error.headers else None
-        if retry_after is not None and (not retry_after.isdecimal() or len(retry_after) > 2 or int(retry_after) > 10):
+        # Switch models only before the draft stream has opened.
+        if not stream or model != "gemini-4-hydrogen" or error.code != 503:
             raise
         error.close()
-        sleep(max(2, int(retry_after or 0)))
-        return urlopen(request, timeout=90)
+        fallback = "gemini-3.1-flash-lite"
+        print(f"Cover letter Gemini fallback: {model} returned HTTP 503, trying {fallback}", flush=True)
+        return open_model(fallback)
 
 
 def visible_parts(candidate):
