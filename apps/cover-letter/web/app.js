@@ -25,9 +25,9 @@ vacancy.addEventListener("input", updateCounter);
 updateCounter();
 profile.addEventListener("change", () => {
   const files = Array.from(profile.files);
-  const error = files.length > 10 ? "最多上传 10 份文件。" :
-    files.some((file) => file.size > 2 * mib) || files.reduce((sum, file) => sum + file.size, 0) > 10 * mib
-      ? "每份文件最多 2 MiB，合计最多 10 MiB。" : "";
+  const error = files.length > 15 ? "最多上传 15 份文件。" :
+    files.some((file) => file.size > 2 * mib) || files.reduce((sum, file) => sum + file.size, 0) > 15 * mib
+      ? "每份文件最多 2 MiB，合计最多 15 MiB。" : "";
   profile.setCustomValidity(error);
   const items = files.map((file) => {
     const item = document.createElement("li");
@@ -79,7 +79,8 @@ async function readEvents(response) {
         if (event.type === "draft") {
           researched = event.researched;
           showSources(event.sources);
-          message(researched ? "正在撰写求职信…" : "未能核实外部资料，正在根据你提供的信息撰写…");
+          const draft = researched ? "正在撰写求职信…" : "未能核实外部资料，正在根据你提供的信息撰写…";
+          message(event.scanning ? "正在识别 PDF 扫描页。 " + draft : draft);
         }
         if (event.type === "text") letter.value += event.text;
         if (event.type === "error") throw new Error(event.message);

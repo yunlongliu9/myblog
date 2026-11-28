@@ -15,7 +15,7 @@
   <form id="letter-form">
     <section aria-labelledby="profile-heading">
       <h2 id="profile-heading"><label for="profile">个人背景文件</label></h2>
-      <p id="profile-help">上传简历、项目说明或求职画像。支持 PDF、DOCX、TXT 和 Markdown，最多 10 份，每份最多 2 MiB，合计最多 10 MiB。</p>
+      <p id="profile-help">上传简历、项目说明或求职画像。支持 PDF、DOCX、TXT 和 Markdown，最多 15 份，每份最多 2 MiB，合计最多 15 MiB。扫描版 PDF 也可以上传。</p>
       <input type="file" id="profile" accept=".pdf,.docx,.txt,.md" multiple required aria-describedby="profile-help">
       <ul id="files"></ul>
     </section>
@@ -24,7 +24,7 @@
       <p id="vacancy-help">粘贴职位描述，最好包含公司名和岗位名称。输出语言跟随岗位描述，无法判断时使用德语。</p>
       <textarea id="vacancy" rows="10" required aria-describedby="vacancy-help counter"></textarea>
       <p id="counter" class="counter"></p>
-      <p class="privacy">点击生成会把背景文件中的文字和岗位信息发送给 OpenAI。网站不会保存文件或求职信。</p>
+      <p class="privacy">点击生成会把背景文件中的文字、含扫描页的 PDF 和岗位信息发送给 OpenAI。网站不会保存文件或求职信。</p>
       <button type="submit" id="generate">生成求职信</button>
       <p id="status" role="status"></p>
     </section>

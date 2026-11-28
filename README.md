@@ -90,9 +90,9 @@ curl.exe --fail http://localhost/service/food/offers.json
 
 ## Anschreiben at /services/cover-letter/
 
-Open the cover letter tool from Services or the bottom of Franken Job Radar. Sign in with username `radar` and the password configured on the host. Upload up to 10 PDF, DOCX, TXT or Markdown files and paste a vacancy of up to 100,000 characters. Scanned PDFs need searchable text. The draft is streamed in the language of the vacancy, with German as the fallback.
+Open the cover letter tool from Services or the bottom of Franken Job Radar. Sign in with username `radar` and the password configured on the host. Upload up to 15 PDF, DOCX, TXT or Markdown files, up to 2 MiB each and 15 MiB total, and paste a vacancy of up to 100,000 characters. OpenAI reads scanned PDF pages using a model with vision support. The draft is streamed in the language of the vacancy, with German as the fallback.
 
-The service sends the vacancy to OpenAI for public company and role research. It then sends the extracted profile text, vacancy and verified research notes to OpenAI for drafting. It does not write uploads or drafts to disk. Use a project API key with billing enabled. Keep the password and API key in the Windows checkout's ignored `.env` file.
+The service sends the vacancy to OpenAI for public company and role research. It then sends the extracted profile text, any PDFs with scanned pages, the vacancy and verified research notes to OpenAI for drafting. It does not write uploads or drafts to disk. Use a project API key with billing enabled. Keep the password and API key in the Windows checkout's ignored `.env` file.
 
 ```dotenv
 OPENAI_API_KEY=your_project_api_key
