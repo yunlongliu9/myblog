@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 from threading import BoundedSemaphore
@@ -168,9 +169,12 @@ def letter_events(job, profile, notes):
     payload = {"instructions": LETTER, "stream": True, "max_output_tokens": 6500,
                "input": [{"role": "user", "content": content}]}
     with openai_request(payload) as response:
+        request_id = getattr(response, "headers", {}).get("x-request-id")
+        if request_id:
+            yield {"type": "upstream.request_id", "id": request_id}
         for line in response:
-            if line.startswith(b"data: "):
-                data = line[6:].strip()
+            if line.startswith(b"data:"):
+                data = line[5:].strip()
                 if data and data != b"[DONE]":
                     yield json.loads(data)
 
@@ -184,6 +188,10 @@ API_ERRORS = {
     "invalid_api_key": "服务器配置的 OpenAI API 密钥无效。",
     "model_not_found": "当前 OpenAI 项目无法使用所配置的模型。",
     "server_error": "OpenAI 服务暂时无法完成请求，请稍后重试。",
+    "model_error": "OpenAI 模型在处理本次输入时出错，请先用一份简历测试。",
+    "invalid_image": "OpenAI 无法读取文件中的图像。请尝试重新导出扫描件。",
+    "invalid_file": "OpenAI 无法读取上传的文件。请检查 PDF 能否正常打开。",
+    "unsupported_file": "OpenAI 不支持这份文件的格式。请尝试重新导出 PDF。",
     "invalid_request_error": "OpenAI 拒绝了本次请求。请检查文件格式，或先用一份简历测试。",
 }
 HTTP_ERRORS = {
@@ -196,12 +204,18 @@ HTTP_ERRORS = {
 }
 
 
+def diagnostic_token(value):
+    return value if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9_.-]{1,100}", value) else None
+
+
 def upstream_message(code, *, status=None):
     if code in API_ERRORS:
         return API_ERRORS[code]
     if status in HTTP_ERRORS:
         return HTTP_ERRORS[status]
-    return "OpenAI 未能完成求职信生成，请稍后重试。"
+    if status is not None and 500 <= status < 600:
+        return "OpenAI 或其网络网关暂时无法处理请求。"
+    return "OpenAI 未能完成求职信生成。"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -282,6 +296,21 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write((json.dumps({"type": kind, **fields}, ensure_ascii=False) + "\n").encode())
             self.wfile.flush()
 
+        request_id = None
+
+        def emit_failure(event_type, code=None, status=None):
+            code = diagnostic_token(code)
+            details = [event_type]
+            if status is not None:
+                details.append(f"HTTP {status}")
+            if code:
+                details.append(code)
+            if request_id:
+                details.append(request_id)
+            diagnostic = " / ".join(details)
+            print(f"Cover letter OpenAI failure: {diagnostic}", flush=True)
+            emit("error", message=upstream_message(code, status=status) + f"〔{diagnostic}〕")
+
         try:
             emit("research")
             try:
@@ -295,7 +324,9 @@ class Handler(BaseHTTPRequestHandler):
             wrote_text = False
             for event in letter_events(job, profile, notes):
                 event_type = event.get("type")
-                if event_type == "response.output_text.delta":
+                if event_type == "upstream.request_id":
+                    request_id = diagnostic_token(event.get("id"))
+                elif event_type == "response.output_text.delta":
                     text = event["delta"]
                     wrote_text |= bool(text.strip())
                     emit("text", text=text)
@@ -305,12 +336,11 @@ class Handler(BaseHTTPRequestHandler):
                     else:
                         emit("error", message="模型已完成请求，但没有返回求职信正文。")
                     return
-                elif event_type in {"error", "response.failed", "response.incomplete"}:
+                elif event_type in {"error", "response.failed", "response.incomplete", "response.cancelled"}:
                     response = event.get("response") or {}
                     error = response.get("error") or event
                     code = (response.get("incomplete_details") or {}).get("reason") or error.get("code")
-                    print(f"Cover letter generation ended with {event_type} ({code if code in API_ERRORS else 'unknown'}).", flush=True)
-                    emit("error", message=upstream_message(code))
+                    emit_failure(event_type, code)
                     return
             emit("error", message="OpenAI 的流式连接提前结束，请重试。")
         except (BrokenPipeError, ConnectionResetError):
@@ -321,9 +351,9 @@ class Handler(BaseHTTPRequestHandler):
                 code = body["error"].get("code") or body["error"].get("type")
             except (OSError, ValueError, KeyError, AttributeError, TypeError):
                 code = None
-            print(f"Cover letter OpenAI request failed: HTTP {error.code} ({code if code in API_ERRORS else 'unknown'}).", flush=True)
+            request_id = diagnostic_token(error.headers.get("x-request-id")) if error.headers else None
             try:
-                emit("error", message=upstream_message(code, status=error.code))
+                emit_failure("upstream_http_error", code, status=error.code)
             except (BrokenPipeError, ConnectionResetError):
                 pass
         except (OSError, ValueError):
