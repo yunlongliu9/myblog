@@ -92,12 +92,13 @@ curl.exe --fail http://localhost/service/food/offers.json
 
 Open the cover letter tool from Services or the bottom of Franken Job Radar. Sign in with username `radar` and the password configured on the host. Upload up to 15 PDF, DOCX, TXT or Markdown files, up to 2 MiB each and 15 MiB total, and paste a vacancy of up to 100,000 characters. Gemini reads scanned PDF pages using its vision capabilities. The draft is streamed in the language of the vacancy, with German as the fallback.
 
-The service sends the vacancy to Gemini with Google Search for public company and role research. It then sends the extracted profile text, any PDFs with scanned pages, the vacancy and verified research notes to Gemini for drafting. It does not write uploads or drafts to disk. Use a Gemini API project key permitted to serve your deployment. Google requires an active billing account for API clients made available to EEA users. Keep the password and API key in the Windows checkout's ignored `.env` file.
+The service defaults to Gemini 3.1 Flash-Lite. To enable optional public company and role research, set `COVER_LETTER_WEB_RESEARCH=1` with a project that supports Google Search grounding. For drafting, the service sends the extracted profile text, any PDFs with scanned pages, the vacancy and any verified research notes to Gemini for drafting. It does not write uploads or drafts to disk. Use a Gemini API project key permitted to serve your deployment. Google requires an active billing account for API clients made available to EEA users. Keep the password and API key in the Windows checkout's ignored `.env` file.
 
 ```dotenv
 GEMINI_API_KEY=your_gemini_project_api_key
 COVER_LETTER_PASSWORD=your_long_random_password
-# COVER_LETTER_MODEL=gemini-3.8-flash
+# COVER_LETTER_MODEL=gemini-3.1-flash-lite
+# COVER_LETTER_WEB_RESEARCH=0
 ```
 
 After merging the update on Windows, rebuild the Services page, radar and letter service, then recreate Nginx using the same Compose configuration that publishes its local tunnel port.

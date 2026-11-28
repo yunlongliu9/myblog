@@ -134,7 +134,7 @@ def prepare(payload):
 
 
 def gemini_request(instructions, parts, *, tools=None, stream=False, max_tokens=3500):
-    model = (os.environ.get("COVER_LETTER_MODEL") or "gemini-3.8-flash").removeprefix("models/")
+    model = (os.environ.get("COVER_LETTER_MODEL") or "gemini-3.1-flash-lite").removeprefix("models/")
     method = "streamGenerateContent?alt=sse" if stream else "generateContent"
     payload = {
         "systemInstruction": {"parts": [{"text": instructions}]},
@@ -417,16 +417,16 @@ class Handler(BaseHTTPRequestHandler):
             emit("error", message=upstream_message(code, error_type=error_type, status=status) + f"〔{diagnostic}〕")
 
         try:
-            emit("research")
-            try:
-                notes, sources, suggestions = research(job)
-            except HTTPError as error:
-                log_gemini_failure("research", category="upstream_http_error", http_status=error.code)
-                error.close()
-                notes, sources, suggestions = "", [], ""
-            except (OSError, ValueError, HTTPException) as error:
-                log_gemini_failure("research", **connection_failure(error))
-                notes, sources, suggestions = "", [], ""
+            notes, sources, suggestions = "", [], ""
+            if os.environ.get("COVER_LETTER_WEB_RESEARCH") == "1":
+                emit("research")
+                try:
+                    notes, sources, suggestions = research(job)
+                except HTTPError as error:
+                    log_gemini_failure("research", category="upstream_http_error", http_status=error.code)
+                    error.close()
+                except (OSError, ValueError, HTTPException) as error:
+                    log_gemini_failure("research", **connection_failure(error))
             emit("draft", sources=sources, suggestions=suggestions, researched=bool(notes and sources),
                  scanning=any("pdf" in item for item in profile))
             if not sources:
