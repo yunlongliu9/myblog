@@ -11,6 +11,7 @@ import secrets
 import socket
 import ssl
 from threading import BoundedSemaphore
+from time import sleep
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -148,7 +149,18 @@ def gemini_request(instructions, parts, *, tools=None, stream=False, max_tokens=
         "Content-Type": "application/json",
         "Accept": "text/event-stream" if stream else "application/json",
     })
-    return urlopen(request, timeout=90)
+    try:
+        return urlopen(request, timeout=90)
+    except HTTPError as error:
+        # Retry only before receiving the draft stream, so no text is duplicated.
+        if not stream or error.code != 503:
+            raise
+        retry_after = error.headers.get("Retry-After") if error.headers else None
+        if retry_after is not None and (not retry_after.isdecimal() or len(retry_after) > 2 or int(retry_after) > 10):
+            raise
+        error.close()
+        sleep(max(2, int(retry_after or 0)))
+        return urlopen(request, timeout=90)
 
 
 def visible_parts(candidate):
