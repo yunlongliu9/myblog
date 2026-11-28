@@ -134,7 +134,7 @@ def prepare(payload):
 
 
 def gemini_request(instructions, parts, *, tools=None, stream=False, max_tokens=3500):
-    model = (os.environ.get("COVER_LETTER_MODEL") or "gemini-3.1-flash-lite").removeprefix("models/")
+    model = (os.environ.get("COVER_LETTER_MODEL") or "gemini-4-hydrogen").removeprefix("models/")
     method = "streamGenerateContent?alt=sse" if stream else "generateContent"
     payload = {
         "systemInstruction": {"parts": [{"text": instructions}]},

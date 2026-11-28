@@ -25,7 +25,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       COVER_LETTER_PASSWORD: ${COVER_LETTER_PASSWORD:-}
       COVER_LETTER_WEB_RESEARCH: ${COVER_LETTER_WEB_RESEARCH:-0}
-      COVER_LETTER_MODEL: ${COVER_LETTER_MODEL:-gemini-3.1-flash-lite}
+      COVER_LETTER_MODEL: ${COVER_LETTER_MODEL:-gemini-4-hydrogen}
 
   nginx:
     image: nginx:alpine
