@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import secrets
 from threading import BoundedSemaphore
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
@@ -129,8 +130,9 @@ def prepare(payload):
 
 
 def openai_request(payload):
-    body = json.dumps({"model": os.environ.get("COVER_LETTER_MODEL") or "gpt-5-mini",
-                       "store": False, **payload}).encode()
+    model = os.environ.get("COVER_LETTER_MODEL") or "gpt-5-mini"
+    options = {"reasoning": {"effort": "low"}} if model.startswith("gpt-5-mini") else {}
+    body = json.dumps({"model": model, "store": False, **options, **payload}).encode()
     request = Request(RESPONSES_URL, data=body, headers={
         "Authorization": "Bearer " + os.environ["OPENAI_API_KEY"],
         "Content-Type": "application/json",
@@ -141,7 +143,7 @@ def openai_request(payload):
 def research(job):
     payload = {"instructions": RESEARCH, "input": job,
                "tools": [{"type": "web_search", "search_context_size": "low"}],
-               "tool_choice": "required", "max_output_tokens": 1800}
+               "tool_choice": "required", "max_output_tokens": 3500}
     with openai_request(payload) as response:
         result = json.load(response)
     notes = []
@@ -163,7 +165,7 @@ def letter_events(job, profile, notes):
                 "public_research": notes}
     content = [{"type": "input_text", "text": json.dumps(evidence, ensure_ascii=False)}]
     content.extend(item for item in profile if item.get("type") == "input_file")
-    payload = {"instructions": LETTER, "stream": True, "max_output_tokens": 2800,
+    payload = {"instructions": LETTER, "stream": True, "max_output_tokens": 6500,
                "input": [{"role": "user", "content": content}]}
     with openai_request(payload) as response:
         for line in response:
@@ -171,6 +173,35 @@ def letter_events(job, profile, notes):
                 data = line[6:].strip()
                 if data and data != b"[DONE]":
                     yield json.loads(data)
+
+
+API_ERRORS = {
+    "max_output_tokens": "模型达到输出额度，未能写完。请减少本次上传的材料后重试。",
+    "content_filter": "OpenAI 内容过滤中止了本次生成，请检查提交的材料。",
+    "context_length_exceeded": "本次输入超过模型可处理的长度，请减少文件或缩短岗位描述。",
+    "insufficient_quota": "OpenAI API 额度不足，请检查项目计费和余额。",
+    "rate_limit_exceeded": "OpenAI API 请求已达速率限制，请稍后重试。",
+    "invalid_api_key": "服务器配置的 OpenAI API 密钥无效。",
+    "model_not_found": "当前 OpenAI 项目无法使用所配置的模型。",
+    "server_error": "OpenAI 服务暂时无法完成请求，请稍后重试。",
+    "invalid_request_error": "OpenAI 拒绝了本次请求。请检查文件格式，或先用一份简历测试。",
+}
+HTTP_ERRORS = {
+    400: API_ERRORS["invalid_request_error"],
+    401: API_ERRORS["invalid_api_key"],
+    403: "OpenAI 项目没有权限执行此次请求，请检查密钥权限。",
+    404: API_ERRORS["model_not_found"],
+    413: "上传给 OpenAI 的材料超出大小限制，请减少文件。",
+    429: "OpenAI API 已限制本次请求，请检查项目额度或稍后重试。",
+}
+
+
+def upstream_message(code, *, status=None):
+    if code in API_ERRORS:
+        return API_ERRORS[code]
+    if status in HTTP_ERRORS:
+        return HTTP_ERRORS[status]
+    return "OpenAI 未能完成求职信生成，请稍后重试。"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -261,25 +292,43 @@ class Handler(BaseHTTPRequestHandler):
                  scanning=any(item.get("type") == "input_file" for item in profile))
             if not sources:
                 notes = ""
-            completed = False
+            wrote_text = False
             for event in letter_events(job, profile, notes):
                 event_type = event.get("type")
                 if event_type == "response.output_text.delta":
-                    emit("text", text=event["delta"])
+                    text = event["delta"]
+                    wrote_text |= bool(text.strip())
+                    emit("text", text=text)
                 elif event_type == "response.completed":
-                    completed = True
-                    break
+                    if wrote_text:
+                        emit("done")
+                    else:
+                        emit("error", message="模型已完成请求，但没有返回求职信正文。")
+                    return
                 elif event_type in {"error", "response.failed", "response.incomplete"}:
-                    break
-            if not completed:
-                emit("error", message="模型未完成生成，请重试。")
-                return
-            emit("done")
+                    response = event.get("response") or {}
+                    error = response.get("error") or event
+                    code = (response.get("incomplete_details") or {}).get("reason") or error.get("code")
+                    print(f"Cover letter generation ended with {event_type} ({code if code in API_ERRORS else 'unknown'}).", flush=True)
+                    emit("error", message=upstream_message(code))
+                    return
+            emit("error", message="OpenAI 的流式连接提前结束，请重试。")
         except (BrokenPipeError, ConnectionResetError):
             pass
+        except HTTPError as error:
+            try:
+                body = json.loads(error.read(32_768))
+                code = body["error"].get("code") or body["error"].get("type")
+            except (OSError, ValueError, KeyError, AttributeError, TypeError):
+                code = None
+            print(f"Cover letter OpenAI request failed: HTTP {error.code} ({code if code in API_ERRORS else 'unknown'}).", flush=True)
+            try:
+                emit("error", message=upstream_message(code, status=error.code))
+            except (BrokenPipeError, ConnectionResetError):
+                pass
         except (OSError, ValueError):
             try:
-                emit("error", message="无法完成 OpenAI API 请求。请检查 API 密钥、额度或稍后重试。")
+                emit("error", message="连接 OpenAI 时发生错误或超时，请稍后重试。")
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
