@@ -11,7 +11,7 @@ import secrets
 import socket
 import ssl
 from threading import BoundedSemaphore
-from time import sleep
+from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -153,7 +153,7 @@ def gemini_request(instructions, parts, *, tools=None, stream=False, max_tokens=
 
     def open_model(name):
         request = Request(f"{GEMINI_URL}/{quote(name, safe='')}:{method}", data=body, headers=headers)
-        return urlopen(request, timeout=90)
+        return urlopen(request, timeout=110 if stream else 90)
 
     try:
         try:
@@ -418,6 +418,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ClientDisconnected from error
 
         request_id = None
+        draft_started = None
 
         private_values = [os.environ.get("GEMINI_API_KEY"), os.environ.get("COVER_LETTER_PASSWORD"), job]
         private_values.extend(value for item in profile
@@ -458,6 +459,7 @@ class Handler(BaseHTTPRequestHandler):
             if not sources:
                 notes = ""
             wrote_text = False
+            draft_started = monotonic()
             for event in letter_events(job, profile, notes):
                 event_type = event.get("type")
                 if event_type == "request_id":
@@ -493,9 +495,12 @@ class Handler(BaseHTTPRequestHandler):
                 pass
         except (OSError, ValueError, HTTPException) as error:
             details = connection_failure(error)
+            if draft_started is not None:
+                details["elapsed_seconds"] = round(monotonic() - draft_started, 1)
             log_gemini_failure("draft", request_id=request_id, **details)
             try:
-                emit("error", message=f"Gemini 生成阶段连接失败。〔{details['category']}〕")
+                message = "等待 Gemini 返回数据超时，请重试。" if details["category"] == "timeout" else "Gemini 生成阶段连接失败。"
+                emit("error", message=f"{message}〔{details['category']}〕")
             except ClientDisconnected:
                 pass
 
