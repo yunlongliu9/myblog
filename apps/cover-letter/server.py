@@ -151,9 +151,12 @@ def gemini_request(instructions, parts, *, tools=None, stream=False, max_tokens=
         "Accept": "text/event-stream" if stream else "application/json",
     }
 
+    fallback = "gemini-3.8-flash" if stream and model == "gemini-4-hydrogen" else None
+
     def open_model(name):
         request = Request(f"{GEMINI_URL}/{quote(name, safe='')}:{method}", data=body, headers=headers)
-        return urlopen(request, timeout=110 if stream else 90)
+        timeout = 50 if fallback else (110 if stream else 90)
+        return urlopen(request, timeout=timeout)
 
     try:
         try:
@@ -168,13 +171,18 @@ def gemini_request(instructions, parts, *, tools=None, stream=False, max_tokens=
             sleep(max(2, int(retry_after or 0)))
             return open_model(model)
     except HTTPError as error:
-        # Switch models only before the draft stream has opened.
-        if not stream or model != "gemini-4-hydrogen" or error.code != 503:
+        if not fallback or error.code != 503:
             raise
         error.close()
-        fallback = "gemini-3.8-flash"
-        print(f"Cover letter Gemini fallback: {model} returned HTTP 503, trying {fallback}", flush=True)
-        return open_model(fallback)
+        reason = "HTTP 503"
+    except (TimeoutError, URLError) as error:
+        if not fallback or connection_failure(error)["category"] != "timeout":
+            raise
+        reason = "timeout"
+
+    # The upstream stream has not opened, so switching cannot duplicate text.
+    print(f"Cover letter Gemini fallback: {model} failed ({reason}), trying {fallback}", flush=True)
+    return open_model(fallback)
 
 
 def visible_parts(candidate):
