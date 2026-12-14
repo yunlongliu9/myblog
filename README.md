@@ -75,8 +75,7 @@ curl.exe --fail http://localhost/services/franken-job-radar/api/status
 
 [Open the offers page](https://yunlongliu.tech/service/food/). Nginx serves the page and
 its assets from [coupon-necessarities](https://yunlongliu9.github.io/coupon-necessarities/).
-The existing GitHub Actions workflow updates the offer data every Monday at 05:00
-Europe/Berlin. Weekly updates need no changes on the Windows host.
+The separate coupon-necessarities GitHub Actions workflow refreshes and deploys the offer data on Monday at 00:10 Europe/Berlin, with backup runs on Monday and Tuesday at 06:17. A push to that repository also triggers a refresh. This is independent of the Windows host and MyBlog auto-deploy.
 
 Run once from the `myblog` checkout on the Windows host:
 
