@@ -20,7 +20,7 @@ export default function HomePage() {
           <Container>
             <GlassCard>
               <h1 className="text-4xl font-bold md:text-6xl">
-                Hello, I'm Yunlong.
+                Hello, I&apos;m Yunlong.
               </h1>
 
               <p className="mt-6 text-lg text-zinc-600 dark:text-zinc-300">
@@ -41,9 +41,10 @@ export default function HomePage() {
         {/* Photography & Travel */}
         <Section>
           <Container>
-            <h2 className="mb-8 text-3xl font-bold">
-              Photography & Travel
-            </h2>
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              <h2 className="text-3xl font-bold">Photography &amp; Travel</h2>
+              <Button variant="outline" href="/explore/map">Travel Map →</Button>
+            </div>
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
 

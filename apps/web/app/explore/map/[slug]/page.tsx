@@ -1,0 +1,50 @@
+import { notFound } from "next/navigation";
+import Image from "next/image";
+import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import { currentUser } from "@/lib/session";
+import { db } from "@/lib/db";
+import { places, label, coordinates, countryName, type Place } from "@/lib/places";
+import Atlas from "@/components/travel/Atlas";
+import Editor from "@/components/travel/Editor";
+import styles from "@/components/travel/travel.module.css";
+
+export default async function Page({ params }: PageProps<"/explore/map/[slug]">) {
+  const { slug } = await params;
+  const place = places.find(p => p.slug === slug);
+  if (!place) notFound();
+  const [locale, t, user] = await Promise.all([getLocale(), getTranslations("Travel"), currentUser()]);
+  const descriptions = await getTranslations("Places");
+  const name = label(place, locale);
+  const note = String(db().prepare("SELECT body FROM notes WHERE slug = ?").get(slug)?.body ?? "");
+  const photos = db().prepare("SELECT id FROM photos WHERE slug = ? ORDER BY id").all(slug).map(row => Number(row.id));
+  const distance = (p: Place) => Math.hypot(place.lat - p.lat,
+    (place.lng - p.lng) * Math.cos(place.lat * Math.PI / 180));
+  const nearby = places.filter(p => p !== place).sort((a,b) => distance(a) - distance(b)).slice(0,3);
+
+  return <main className={styles.main}>
+    <Link href="/explore/map" className={styles.back}>← {t("back")}</Link>
+    <article className={styles.article}>
+      <div>
+        <p className={styles.kicker}>{place.country === "IS" ? t("iceland") : countryName(place.country, locale)}</p>
+        <h1>{name}</h1>
+        <p className={styles.coords}>{name !== place.local && <>{place.local} · </>}{coordinates(place)}</p>
+        <p className={styles.story}>{note || descriptions(place.slug)}</p>
+        {place.photo && <Image src={place.photo} width={1100} height={780} alt={t("photo", { place: name })} className="mt-8 h-auto w-full rounded-xl" />}
+        {photos.map((id, index) => <figure key={id} className="mt-7">
+          <a href={"/api/photos/" + id}>
+            <Image unoptimized width={1200} height={800} className="h-auto w-full rounded-xl"
+              src={"/api/photos/" + id} alt={t("photo", { place: name }) + " #" + (index+1)} />
+          </a>
+        </figure>)}
+        {user === "owner" && <Editor note={note} photos={photos} slug={slug} />}
+      </div>
+      <aside>
+        <Atlas points={[place]} detail />
+        <a className={styles.external} href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=13/${place.lat}/${place.lng}`} target="_blank" rel="noreferrer">{t("open")} →</a>
+        <h2>{t("nearby")}</h2>
+        {nearby.map(p => <Link className={styles.stop} key={p.slug} href={"/explore/map/" + p.slug}>{label(p,locale)} <span>→</span></Link>)}
+      </aside>
+    </article>
+  </main>;
+}

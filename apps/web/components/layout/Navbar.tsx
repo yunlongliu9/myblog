@@ -1,3 +1,4 @@
+import { currentUser } from "@/lib/session";
 import Link from "next/link";
 import NavLink from "./NavLink";
 import Dropdown from "./Dropdown";
@@ -68,7 +69,7 @@ export default async function Navbar() {
           </div>
 
           {/* PC + 手机端账户按钮 */}
-          <AccountButton />
+          <AccountButton user={await currentUser()} />
 
           {/* 仅手机端显示菜单 */}
           <MobileMenu

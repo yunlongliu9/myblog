@@ -8,7 +8,7 @@ export default async function Footer() {
   const links = [
     { label: t("home"), href: "/" },
     { label: t("projects"), href: "/explore/projects" },
-    { label: t("travel"), href: "/knowledge/travel" },
+    { label: t("travel"), href: "/explore/map" },
     { label: t("services"), href: "/services" },
   ];
 
@@ -19,7 +19,7 @@ export default async function Footer() {
 
           <div>
             <h2 className="text-xl font-semibold">
-              Yunlong's Blog
+              Yunlong&apos;s Blog
             </h2>
 
             <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">

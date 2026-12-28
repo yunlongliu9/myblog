@@ -110,3 +110,57 @@ docker compose up -d --no-deps --force-recreate nginx
 ```
 
 Use HTTPS to open the tool on the public site.
+
+## Travel map and accounts
+
+Open [Travel Map](https://yunlongliu.tech/explore/map) from Explore. Select a glowing
+point or a destination in the country list. Numbered markers zoom to nearby stops.
+The overview uses Leaflet with a local Natural Earth atlas. Street view requests
+tiles from OpenStreetMap in the visitor's browser. No API key is required.
+Edit the coordinates and slugs in `apps/web/lib/places.ts` and the matching
+`Places` descriptions under `apps/web/messages`. Keep published slugs stable.
+
+Visitors can read every journal. Public registration at `/register` creates a
+read-only account. The reserved username `owner` cannot be registered. Sign in
+at `/login` with that name to edit a destination, upload JPEG, PNG or WebP
+photos (12 MiB each), or remove uploaded photos. Saving a note replaces
+the default description in every language. Clear the note to restore the
+localized description. Photos are re-encoded as WebP without EXIF data.
+
+### Deploy on the Windows host
+
+1. Pull the updated code. Add `BLOG_OWNER_PASSWORD` to the existing repository-root
+   `.env` file. Use a unique random password of 16–128 characters, e.g. a
+   32-character password from a password manager. Put the value in single quotes.
+   Keep the other variables intact. Never commit this file.
+2. Run these commands from the repository root in PowerShell.
+
+```powershell
+docker compose up -d --build --no-deps web
+docker compose restart nginx
+curl.exe --fail http://localhost/explore/map
+```
+
+3. Use the public HTTPS address to log in. Production cookies require HTTPS.
+   An absent or invalid password disables owner login. To rotate the password,
+   change the variable and recreate the web container. Previous owner sessions
+   stop working.
+
+SQLite holds reader accounts, sessions, journal text and images in the
+`blog-data` volume mounted at `/data`. Back up this volume while the web
+service is stopped. Avoid `docker compose down -v` as it removes named volumes.
+
+### Local check
+
+Use Node 24 and the pinned pnpm version. Development defaults to an ignored
+`apps/web/.blog-data` folder. For local owner access, set the same password
+variable in `apps/web/.env.local` and run `pnpm dev`. The test starts its own
+production server and uses a temporary database.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm build
+pnpm typecheck
+pnpm --filter web exec node --test tests/travel.test.mjs
+```
