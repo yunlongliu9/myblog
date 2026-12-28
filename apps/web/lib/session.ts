@@ -54,5 +54,10 @@ export async function changeSession(name: string | null) {
 export function sameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   const host = request.headers.get("host");
-  return origin === "https://" + host || (!secure && origin === "http://" + host);
+  if (!host || !origin) return false;
+  if (origin === "https://" + host) return true;
+  if (origin !== "http://" + host) return false;
+
+  // Allow the local Compose URL without weakening the production cookie.
+  return !secure || /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/.test(host);
 }

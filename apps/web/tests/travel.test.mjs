@@ -66,9 +66,16 @@ test("public reading, reserved owner, journal writes, session revocation and per
   await start(short);
   assert.equal((await account("login", "owner", short)).status, 400);
   await start(secret);
+  const local = session(await post("/api/account", {
+    action: "login", name: "owner", password: secret,
+  }, "", base));
   const path = "/api/travel/berlin";
   const note = new FormData();
   note.set("note", "Berlin in winter");
+  assert.equal((await post(path, note, local, base)).status, 204);
+  assert.equal((await post(path, note, local, "http://localhost")).status, 403);
+  assert.equal((await post("/api/account", { action: "logout" }, local, base)).status, 204);
+  assert.equal((await post(path, note, local, base)).status, 403);
   assert.equal((await post(path, note)).status, 403);
   assert.equal((await account("register", "OWNER", secret)).status, 409);
   const reader = session(await account("register", "reader", "reader-password"));

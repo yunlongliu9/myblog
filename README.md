@@ -141,7 +141,9 @@ docker compose restart nginx
 curl.exe --fail http://localhost/explore/map
 ```
 
-3. Use the public HTTPS address to log in. Production cookies require HTTPS.
+3. Use HTTPS on the public site. To test Compose locally in Chrome, open
+   `http://localhost/login` on the Docker host. The server permits same-origin
+   HTTP on loopback names only and keeps the production cookie marked Secure.
    An absent or invalid password disables owner login. To rotate the password,
    change the variable and recreate the web container. Previous owner sessions
    stop working.
