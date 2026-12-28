@@ -13,7 +13,7 @@ import sharp from "sharp";
 
 test("public reading, reserved owner, journal writes, session revocation and persistence", async t => {
   const dir = await mkdtemp(join(tmpdir(), "travel-test-"));
-  const secret = randomUUID();
+  const secret = randomUUID().slice(0, 10);
   const host = "127.0.0.1";
   let server, base;
 
@@ -62,6 +62,9 @@ test("public reading, reserved owner, journal writes, session revocation and per
     return header.split(";")[0];
   };
 
+  const short = secret.slice(0, 9);
+  await start(short);
+  assert.equal((await account("login", "owner", short)).status, 400);
   await start(secret);
   const path = "/api/travel/berlin";
   const note = new FormData();

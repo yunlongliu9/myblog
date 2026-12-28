@@ -130,8 +130,8 @@ localized description. Photos are re-encoded as WebP without EXIF data.
 ### Deploy on the Windows host
 
 1. Pull the updated code. Add `BLOG_OWNER_PASSWORD` to the existing repository-root
-   `.env` file. Use a unique random password of 16–128 characters, e.g. a
-   32-character password from a password manager. Put the value in single quotes.
+   `.env` file. Use a unique password of 10–128 characters.
+   Put the value in single quotes.
    Keep the other variables intact. Never commit this file.
 2. Run these commands from the repository root in PowerShell.
 

@@ -10,7 +10,7 @@ const lifetime = 60 * 60 * 24 * 7;
 
 export function ownerPassword() {
   const value = process.env.BLOG_OWNER_PASSWORD;
-  return value && value.length >= 16 && value.length <= 128 ? value : null;
+  return value && value.length >= 10 && value.length <= 128 ? value : null;
 }
 
 // A changed or removed owner password invalidates all existing owner sessions.
