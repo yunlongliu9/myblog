@@ -1,4 +1,18 @@
 {
+  "Projects": {
+    "featured": "精选项目",
+    "voice": "在本地将中、德、英三语文稿转为语音，逐句识别语言并切换参考音色。",
+    "morning": "用每日新闻练习德语。按 A1 到 C1 切换阅读难度，逐句对照中英文译文。",
+    "lab": "在命令行里拆解 AI 智能体。用离线示例或 GPT 运行同一套 Python 实验。",
+    "repositories": "公开仓库",
+    "search": "搜索仓库",
+    "languages": "全部语言",
+    "pushed": "最近推送",
+    "offline": "暂时无法获取完整列表。",
+    "all": "在 GitHub 上查看全部仓库",
+    "empty": "没有匹配的仓库。",
+    "reset": "清除筛选"
+  },
   "Chat": {
     "online": "线上一对一",
     "free": "免费",

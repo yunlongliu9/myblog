@@ -50,7 +50,7 @@ export default async function Footer() {
 
             <div className="mt-4 flex flex-col gap-3">
               <a
-                href="https://github.com"
+                href="https://github.com/yunlongliu9"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-sm text-zinc-600 hover:text-blue-500 dark:text-zinc-400"

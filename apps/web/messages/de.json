@@ -1,4 +1,18 @@
 {
+  "Projects": {
+    "featured": "Ausgewählte Projekte",
+    "voice": "Lokale Sprachausgabe mit automatischem Stimmwechsel zwischen Chinesisch, Deutsch und Englisch.",
+    "morning": "Tägliche Nachrichten mit Lesehilfen für A1 bis C1 und Übersetzungen ins Chinesische und Englische.",
+    "lab": "Mit Python auf der Kommandozeile erkunden, wie KI-Agenten funktionieren. Die Experimente laufen offline oder mit GPT.",
+    "repositories": "Öffentliche Repositories",
+    "search": "Repos durchsuchen",
+    "languages": "Alle Sprachen",
+    "pushed": "Letzter Push",
+    "offline": "Die Repository-Liste ist derzeit nicht verfügbar.",
+    "all": "Alle Repositories auf GitHub ansehen",
+    "empty": "Keine Repositories gefunden.",
+    "reset": "Filter zurücksetzen"
+  },
   "Chat": {
     "online": "Einzelgespräch · Online",
     "free": "Kostenlos",

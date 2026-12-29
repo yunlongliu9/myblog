@@ -1,4 +1,18 @@
 {
+  "Projects": {
+    "featured": "Selected work",
+    "voice": "Local text-to-speech that switches voices between Chinese, German and English, sentence by sentence.",
+    "morning": "Daily German news with A1–C1 reading support and sentence-by-sentence translations in Chinese and English.",
+    "lab": "Explore how AI agents work by running the same Python experiments with offline examples or GPT.",
+    "repositories": "Public repositories",
+    "search": "Search repositories",
+    "languages": "All languages",
+    "pushed": "Last push",
+    "offline": "The repository list is temporarily unavailable.",
+    "all": "View all repositories on GitHub",
+    "empty": "No repositories found.",
+    "reset": "Clear filters"
+  },
   "Chat": {
     "online": "One-to-one · Online",
     "free": "Free",
