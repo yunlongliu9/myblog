@@ -27,8 +27,21 @@
     "caption": "Titel (optional)",
     "feature": "Ins Portfolio aufnehmen",
     "hide": "Nur aus dem Portfolio entfernen",
-    "upload": "Foto hochladen",
-    "featureHelp": "Das Foto erscheint auch auf der Ortsseite. Die drei neuesten Werke sind auf der Startseite zu sehen. Auf der Ortsseite kannst du Bilder zum Portfolio hinzufügen oder daraus entfernen."
+    "upload": "Fotos hochladen",
+    "pick": "Fotos auswählen oder hier ablegen",
+    "uploading": "Wird hochgeladen…",
+    "saved": "Veröffentlicht",
+    "tooLarge": "Größer als 12 MB",
+    "invalid": "Ungültiges oder beschädigtes Bild",
+    "failed": "Upload fehlgeschlagen",
+    "unknown": "Upload unbestätigt. Prüfe vor dem erneuten Hinzufügen die Galerie.",
+    "session": "Bitte erneut als Inhaber anmelden.",
+    "discard": "{name} aus der Liste entfernen",
+    "progress": "{saved} von {total} veröffentlicht",
+    "reset": "Liste leeren",
+    "retry": "Erneut versuchen ({count})",
+    "publish": "Veröffentlichen ({count})",
+    "featureHelp": "Die Fotos erscheinen auch auf der Ortsseite. Die drei neuesten Werke sind auf der Startseite zu sehen. Auf der Ortsseite kannst du Bilder zum Portfolio hinzufügen oder daraus entfernen."
   },
   "Projects": {
     "featured": "Ausgewählte Projekte",

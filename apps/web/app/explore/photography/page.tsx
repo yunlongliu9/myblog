@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import Photography from "@/components/home/Photography";
-import PortfolioForm from "@/components/travel/PortfolioForm";
+import PortfolioUpload from "@/components/travel/PortfolioUpload";
 import { currentUser } from "@/lib/session";
 import { placeOptions } from "@/lib/destinations";
 import s from "@/components/home/home.module.css";
@@ -21,7 +21,7 @@ export default async function Portfolio() {
       {user === "owner" && <details className={s.manage}>
         <summary>＋ {t("upload")}</summary>
         <p>{t("featureHelp")}</p>
-        <PortfolioForm places={placeOptions(locale)} />
+        <PortfolioUpload places={placeOptions(locale)} />
       </details>}
       <Photography />
     </div>

@@ -285,6 +285,34 @@ test("public reading, reserved owner, journal writes, session revocation and per
     assert.match(await read(gallery), /View across Berlin/);
   });
 
+  await t.test("only owners can upload a selection to a single portfolio destination", async () => {
+    const gallery = "/explore/photography";
+    const view = async cookie => (await fetch(base + gallery, { headers: { cookie } })).text();
+    const picker = /<input[^>]*type="file"[^>]*multiple/;
+    assert.doesNotMatch(await read(gallery), picker);
+    assert.doesNotMatch(await view(reader), picker);
+    const form = await view(owner);
+    assert.match(form, picker);
+    for (const slug of ["munich", "mittenwald"]) assert.match(form, new RegExp('<option value="' + slug + '"'));
+    assert.match(form, /<option value="place-[a-f0-9-]+"/);
+
+    const path = "/api/travel/mittenwald";
+    const item = new FormData();
+    item.set("feature", "new");
+    item.set("photo", new Blob([image]), "view.png");
+    assert.equal((await post(path, item, reader)).status, 403);
+    for (const caption of ["Karwendel at dusk", "Isar at dawn"]) {
+      item.set("caption", caption);
+      assert.equal((await post(path, item, owner)).status, 204);
+    }
+    for (const route of [gallery, "/explore/map/mittenwald"]) {
+      const page = await read(route);
+      assert.match(page, /Karwendel at dusk/);
+      assert.match(page, /Isar at dawn/);
+    }
+    assert.doesNotMatch(await read("/explore/map/munich"), /Karwendel at dusk|Isar at dawn/);
+  });
+
   const remove = new FormData();
   remove.set("remove", "1");
   assert.equal((await post(path, remove, reader)).status, 403);
