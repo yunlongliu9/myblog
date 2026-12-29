@@ -110,3 +110,127 @@ docker compose up -d --no-deps --force-recreate nginx
 ```
 
 Use HTTPS to open the tool on the public site.
+
+## Travel map and accounts
+
+Open [Travel Map](https://yunlongliu.tech/explore/map) from Explore. Select a glowing
+point or a destination in the country list. Numbered markers zoom to nearby stops.
+The overview uses Leaflet with a local Natural Earth atlas. Street view requests
+tiles from OpenStreetMap in the visitor's browser. No API key is required.
+
+Sign in as `owner` and choose **Add place** above the destination filter.
+Use **Find** to search for a place via Photon (OpenStreetMap), or paste
+decimal coordinates such as `49.58916, 10.98121` into that field. You can
+also click the map to set or move the preview pin. Only a submitted text
+search sends the query to Photon. Check the name and country before choosing
+**Publish to map**. This creates a public journal page and opens it for editing.
+New places use the existing SQLite volume and keep their name in all languages.
+The original destinations keep their slugs and localized display names.
+
+Visitors can read every journal. Public registration at `/register` creates a
+reader account. The reserved username `owner` cannot be registered. Sign in
+at `/login` with that name to edit a destination, upload JPEG, PNG or WebP
+photos (12 MiB each), or remove uploaded photos. Saving a note replaces
+the default description in every language. Clear the note to restore the
+localized description. Photos are re-encoded as WebP without EXIF data.
+
+### Deploy on the Windows host
+
+1. Pull the updated code. Add `BLOG_OWNER_PASSWORD` to the existing repository-root
+   `.env` file. Use a unique password of 10–128 characters.
+   Put the value in single quotes.
+   Keep the other variables intact. Never commit this file.
+2. Run these commands from the repository root in PowerShell.
+
+```powershell
+docker compose up -d --build --no-deps web
+docker compose restart nginx
+curl.exe --fail http://localhost/explore/map
+```
+
+3. Use HTTPS on the public site. To test Compose locally in Chrome, open
+   `http://localhost/login` on the Docker host. The server permits same-origin
+   HTTP on loopback names only and keeps the production cookie marked Secure.
+   An absent or invalid password disables owner login. To rotate the password,
+   change the variable and recreate the web container. Previous owner sessions
+   stop working.
+
+SQLite holds reader accounts, sessions, journal text, appointments, chats and images in the
+`blog-data` volume mounted at `/data`. Back up this volume while the web
+service is stopped. Avoid `docker compose down -v` as it removes named volumes.
+
+### Local check
+
+Use Node 24 and the pinned pnpm version. Development defaults to an ignored
+`apps/web/.blog-data` folder. For local owner access, set the same password
+variable in `apps/web/.env.local` and run `pnpm dev`. The test starts its own
+production server and uses a temporary database.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm build
+pnpm typecheck
+pnpm --filter web exec node --test tests/travel.test.mjs tests/conversations.test.mjs
+```
+
+## Photography
+
+Use **Explore → Photography → Upload photograph** to pick an existing map
+location, a JPEG, PNG or WebP up to 12 MiB and an optional title. Uploads
+are public on both the place page and the portfolio. On a place page the
+owner can also add existing journal photos to the portfolio or unlist
+them without deleting them. Deleting a journal photo removes it everywhere.
+
+The home page shows the three most recent portfolio selections. The original
+Iceland photos fill any remaining slots. Photo links on the home page and
+captions in the portfolio open the corresponding destination or country map.
+
+## Knowledge posts
+
+Open `/knowledge` for the latest posts or select IT & Technology, Travel,
+Investment, Life Tips or Society in the Knowledge menu. Posts are ordered by
+publication, 12 per page. Readers can move between articles in the same
+category. A post keeps its link when its title or category changes.
+
+Older Life & Society posts stay under Life Tips at `/knowledge/life`. To move
+one to Society, edit the category. Life Tips has Wellness and Immigration
+topics by default. As the owner, select **Add topic** on that page to create a
+new public topic, then **New post** to start writing in it.
+
+For a travel guide, open a place on the map and select **Write a guide**.
+The editor preselects Travel, Travel tips and that place. Published guides
+appear on the place page and under `/knowledge/travel?topic=tips`. You can
+also publish general travel tips without choosing a place.
+
+After signing in as `owner`, select **New post**, enter the title and text,
+and place the cursor where an image should appear. Use **Insert image** to
+add a JPEG, PNG or WebP file and an optional caption. Preview the post and
+choose **Publish**. Edits are local until saved. The first photo appears in
+the list. Posts are public and keep the language in which they were written.
+
+Each post supports 20 images, up to 12 MiB each and 48 MiB of new uploads per
+save. Photos and text are committed together in the existing SQLite volume.
+To edit or permanently remove a post, open it as the owner and select **Edit**.
+Removal deletes the post's own images. Back up the volume before migrating hosts.
+
+Rebuild the web service and reload the updated Nginx upload configuration
+when deploying this feature.
+
+```sh
+docker compose up -d --build --no-deps web
+docker compose up -d --force-recreate --no-deps nginx
+```
+
+## Chat with me
+
+Open `/ai` to choose a topic, time and language. A reader account can request
+a private 30-minute conversation, view its status at `/ai/bookings` and chat
+with the owner after confirmation. Only the owner can publish times and
+review requests. This does not grant readers permission to publish posts
+or edit the travel journal.
+
+The default mode is free and uses the existing owner credentials and
+SQLite volume. Google Calendar, Zoom, Resend, Stripe and opt-in Gemini
+summaries are optional. See the [setup and test guide](docs/chat-with-me.md)
+for configuration, payment and refund behavior, retention and troubleshooting.

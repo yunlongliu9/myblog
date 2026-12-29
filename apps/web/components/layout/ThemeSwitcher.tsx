@@ -1,19 +1,25 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 type Theme = "light" | "dark" | "system";
 
+function readTheme(): Theme {
+  const saved = localStorage.getItem("theme");
+  return saved === "light" || saved === "dark" ? saved : "system";
+}
+
+function subscribe(update: () => void) {
+  window.addEventListener("storage", update);
+  window.addEventListener("theme-change", update);
+  return () => {
+    window.removeEventListener("storage", update);
+    window.removeEventListener("theme-change", update);
+  };
+}
+
 export default function ThemeSwitcher() {
-  const [theme, setTheme] = useState<Theme>("system");
-
-  useEffect(() => {
-    const saved = localStorage.getItem("theme");
-
-    if (saved === "light" || saved === "dark" || saved === "system") {
-      setTheme(saved);
-    }
-  }, []);
+  const theme = useSyncExternalStore(subscribe, readTheme, () => "system");
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -33,8 +39,8 @@ export default function ThemeSwitcher() {
   }, [theme]);
 
   function changeTheme(value: Theme) {
-    setTheme(value);
     localStorage.setItem("theme", value);
+    window.dispatchEvent(new Event("theme-change"));
   }
 const t = useTranslations("Navbar");
   return (

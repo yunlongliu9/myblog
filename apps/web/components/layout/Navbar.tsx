@@ -1,3 +1,5 @@
+import { categories } from "@/lib/knowledge";
+import { currentUser } from "@/lib/session";
 import Link from "next/link";
 import NavLink from "./NavLink";
 import Dropdown from "./Dropdown";
@@ -8,7 +10,7 @@ import ThemeSwitcher from "./ThemeSwitcher";
 import AccountButton from "./AccountButton";
 
 export default async function Navbar() {
-  const t = await getTranslations("Navbar");
+  const [t, knowledge] = await Promise.all([getTranslations("Navbar"), getTranslations("Knowledge")]);
 
   const navItems = [
     { label: t("ai"), href: "/ai" },
@@ -16,15 +18,13 @@ export default async function Navbar() {
   ];
 
   const knowledgeItems = [
-    { label: t("it"), href: "/knowledge/it" },
-    { label: t("travel"), href: "/knowledge/travel" },
-    { label: t("investment"), href: "/knowledge/investment" },
-    { label: t("life"), href: "/knowledge/life" },
+    { label: knowledge("all"), href: "/knowledge" },
+    ...categories.map(key => ({ label: t(key), href: "/knowledge/" + key })),
   ];
 
   const exploreItems = [
-    { label: t("feed"), href: "/explore/feed" },
     { label: t("map"), href: "/explore/map" },
+    { label: t("photography"), href: "/explore/photography" },
     { label: t("projects"), href: "/explore/projects" },
   ];
 
@@ -68,7 +68,7 @@ export default async function Navbar() {
           </div>
 
           {/* PC + 手机端账户按钮 */}
-          <AccountButton />
+          <AccountButton user={await currentUser()} />
 
           {/* 仅手机端显示菜单 */}
           <MobileMenu

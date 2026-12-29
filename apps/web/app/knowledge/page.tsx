@@ -1,3 +1,5 @@
-export default function KnowledgePage() {
-  return <main className="p-8">Knowledge Page</main>;
+import PostList from "./PostList";
+
+export default async function KnowledgePage({ searchParams }: PageProps<"/knowledge">) {
+  return <PostList page={(await searchParams).page} />;
 }
