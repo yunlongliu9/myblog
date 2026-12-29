@@ -9,7 +9,8 @@
   font-family: var(--font-geist-sans), sans-serif;
   overflow-wrap: anywhere;
 }
-.sheet {width: min(100% - 56px, 738px); padding-top: 32px}
+.sheet {width:100%; overflow:clip; padding-top:32px}
+.sheet > :is(form,.actions,.adjacent,div) {width:min(100% - 56px,738px); margin-inline:auto}
 :global(.dark) :is(.shell, .sheet) {
   --line: #303638;
   --muted: #a7b0b6;
@@ -91,7 +92,8 @@
 .danger {margin-top:42px}
 .error {padding:12px; margin-top:12px; background:#fff0eb; color:#952e14; border-radius:8px; font-size:15px}
 @media (max-width:640px) {
-  .shell, .sheet {width:calc(100% - 36px); padding-top:24px}
+  .shell, .sheet {padding-top:24px}
+  .shell, .sheet > :is(form,.actions,.adjacent,div) {width:calc(100% - 36px)}
   .tabs {gap:0 16px; margin-top:18px}
   .tabs a, .meta {font-size:13px}
   .heading h1 {font-size:clamp(29px,8vw,40px)}
@@ -120,3 +122,54 @@
 .mapLink:hover {text-decoration:underline}
 .bar select {min-width:0}
 .bar button {flex-shrink:0}
+
+/* Keep the reading measure independent of the full-width photograph. */
+.paper {
+  position:relative; isolation:isolate; display:flow-root; min-height:min(65svh,650px);
+  margin:16px auto 28px; padding-block:16px 36px;
+  --muted:#354045; --ink:#004941; --line:#222c2e38;
+}
+:global(.dark) .paper {--muted:#dee6e6; --ink:#acffef; --line:#e4ffff40}
+.backdrop {
+  position:absolute; inset-block:0; left:calc(50% - 50vw); width:100vw;
+  z-index:-1; pointer-events:none; user-select:none;
+}
+.backdrop > div {
+  position:sticky; top:68px; height:min(100%, 100vh - 68px); height:min(100%, 100svh - 68px);
+  mask-image:linear-gradient(transparent,#000 15%,#000 76%,transparent);
+}
+/* Only brighten the margins where the mask can protect the reading column. */
+.backdrop img {object-fit:cover; opacity:var(--photo-opacity)}
+@supports (mask-image:linear-gradient(90deg,black,#0006 max(0px,50% - 375px))) {
+  .backdrop img {
+    opacity:calc(2.5 * var(--photo-opacity));
+    mask-image:linear-gradient(90deg,black,#0006 max(0px,50% - 375px),#0006 min(100%,50% + 375px),black);
+  }
+}
+.paper :is(h1,.prose p,.title,textarea) {text-shadow:0 1px 5px var(--background)}
+.paper :is(input,textarea)::placeholder {color:var(--muted)}
+.paper .prose {margin-bottom:0}
+.title {display:grid; grid-template-columns:minmax(0,1fr)}
+.title::after, .editor .title textarea {
+  grid-area:1/1; font:inherit; letter-spacing:inherit; white-space:pre-wrap; overflow-wrap:anywhere;
+}
+.title::after {content:attr(data-title) " "; visibility:hidden}
+.editor .title textarea {height:100%; min-height:0; margin:0; resize:none; overflow:hidden; field-sizing:fixed}
+.tools,.adjust,.adjust label {display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+.adjust {justify-content:space-between; margin:16px 0 0; gap:8px; font-size:14px}
+.adjust label {gap:12px; min-width:0}
+.adjust output {color:var(--ink); font-variant-numeric:tabular-nums}
+.editor .adjust input {width:clamp(100px,20vw,200px); accent-color:var(--ink); cursor:pointer}
+.inlineButton,.adjust button {cursor:pointer; color:var(--muted); font-size:14px; padding:6px 0}
+.inlineButton:hover,.adjust button:hover {color:var(--ink); text-decoration:underline; text-underline-offset:4px}
+@media (max-width:640px) {
+  .bar {flex-wrap:wrap}
+  .bar select {max-width:100%}
+  .tools {gap:6px 14px}
+  .inlineButton,.adjust,.adjust button {font-size:13px}
+  .paper {padding-block:4px 20px}
+  .backdrop > div {mask-image:linear-gradient(transparent,#000 10%,#000 84%,transparent)}
+}
+@media print {
+  .backdrop {display:none}
+}

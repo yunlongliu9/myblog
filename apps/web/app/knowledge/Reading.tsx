@@ -1,3 +1,4 @@
+import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
 import { useLocale } from "next-intl";
 import s from "./knowledge.module.css";
@@ -16,6 +17,20 @@ export function Pen() {
     strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
     <path d="m3 21 5-1L21 7l-4-4L4 16zM14 6l4 4"/>
   </svg>;
+}
+
+export function Paper({ background, children }: {
+  background?: { src: string; opacity: number }; children: ReactNode;
+}) {
+  return <div className={background ? s.paper : undefined}>
+    {background && <div aria-hidden="true" className={s.backdrop}
+      style={{ "--photo-opacity": background.opacity / 100 } as CSSProperties}>
+      <div>
+        <Image unoptimized fill loading="eager" src={background.src} alt="" draggable={false} />
+      </div>
+    </div>}
+    {children}
+  </div>;
 }
 
 export type Picture = { src: string; caption: string };

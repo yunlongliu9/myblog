@@ -270,6 +270,72 @@ test("public reading, reserved owner, journal writes, session revocation and per
     assert.doesNotMatch(await read("/knowledge"), /A test entry/);
   });
 
+  await t.test("post backdrops stay behind the text, preserve inline photos and follow the post lifecycle", async () => {
+    const form = new FormData();
+    const submit = (user = owner) => post("/api/posts", form, user);
+    form.set("action", "create");
+    form.set("category", "it");
+    form.set("title", "Background test");
+    form.append("paragraph", "First paragraph");
+    form.append("image", new Blob([image]), "inline.png");
+    form.append("caption", "Diagram");
+    form.append("paragraph", "Last paragraph");
+    form.set("background", "1");
+    assert.equal((await submit()).status, 400);
+    form.set("background", new Blob(["broken"]), "broken.png");
+    assert.equal((await submit()).status, 415);
+    form.set("background", new Blob([image]), "paper.png");
+    assert.equal((await submit(reader)).status, 403);
+    for (const opacity of ["0", "29", "18.5", "20%"]) {
+      form.set("opacity", opacity);
+      assert.equal((await submit()).status, 400);
+    }
+    form.set("opacity", "18");
+    const result = await submit();
+    assert.equal(result.status, 201);
+    const { id } = await result.json();
+    const path = "/knowledge/post/" + id;
+    await start(secret);
+    const html = await read(path);
+    assert.match(html, /--photo-opacity:0.18/);
+    const [backdrop, inline] = [...new Set(html.match(/\/api\/photos\/\d+/g))];
+    assert.ok(backdrop && inline && backdrop !== inline);
+    assert.match(html, /<article>.*First paragraph.*<figure>.*Diagram.*Last paragraph/s);
+    assert.ok(html.indexOf(backdrop) < html.indexOf("<article>"));
+    form.set("action", "update");
+    form.set("id", String(id));
+    form.set("revision", "1");
+    form.set("image", inline.split("/").pop());
+    form.set("background", inline.split("/").pop());
+    assert.equal((await submit()).status, 400);
+    form.set("background", backdrop.split("/").pop());
+    form.set("opacity", "28");
+    assert.equal((await submit()).status, 200);
+    assert.match(await read(path), /--photo-opacity:0.28/);
+    form.set("background", new Blob([image]), "replace.png");
+    assert.equal((await submit()).status, 409);
+    assert.equal((await fetch(base + backdrop)).status, 200);
+    form.set("revision", "2");
+    assert.equal((await submit()).status, 200);
+    assert.equal((await fetch(base + backdrop)).status, 404);
+    const replacement = (await read(path)).match(/\/api\/photos\/\d+/)[0];
+    form.set("revision", "3");
+    form.set("background", "");
+    assert.equal((await submit()).status, 200);
+    assert.doesNotMatch(await read(path), /--photo-opacity/);
+    assert.equal((await fetch(base + replacement)).status, 404);
+    assert.equal((await fetch(base + inline)).status, 200);
+    form.set("revision", "4");
+    form.set("background", new Blob([image]), "again.png");
+    assert.equal((await submit()).status, 200);
+    const last = (await read(path)).match(/\/api\/photos\/\d+/)[0];
+    form.set("revision", "5");
+    form.set("action", "delete");
+    assert.equal((await submit()).status, 204);
+    assert.equal((await fetch(base + last)).status, 404);
+    assert.equal((await fetch(base + inline)).status, 404);
+  });
+
   await t.test("owner topics, standalone Society and destination-specific travel guides", async () => {
     const endpoint = "/api/life-topics";
     const topic = { name: "  Outdoors " };

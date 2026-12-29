@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { articleLimits as limits, categories, type Article, type Category, type Option, type Topic } from "@/lib/knowledge";
-import { Reading, type Picture } from "../Reading";
+import { backdropOpacity, articleLimits as limits, categories, type Article, type Category, type Option, type Topic } from "@/lib/knowledge";
+import { Paper, Reading, type Picture } from "../Reading";
 import s from "../knowledge.module.css";
 
-type Illustration = Picture & { source: File | number };
+type Photo = { source: File | number; src: string };
+type Illustration = Picture & Photo;
 
 export default function Editor({ article, initial, initialTopic, initialPlace, topics, places }: {
   article: Article | null; initial: Category; initialTopic: string; initialPlace: string;
@@ -24,12 +25,17 @@ export default function Editor({ article, initial, initialTopic, initialPlace, t
   const [images, setImages] = useState<Illustration[]>(() => article?.images.map(photo => ({
     source: photo.id, caption: photo.caption, src: "/api/photos/" + photo.id,
   })) ?? []);
+  const [background, setBackground] = useState<Photo | undefined>(() => article?.background && ({
+    source: article.background.id, src: "/api/photos/" + article.background.id,
+  }));
+  const [opacity, setOpacity] = useState(article?.background?.opacity ?? backdropOpacity.initial);
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [changed, setChanged] = useState(false);
   const cursor = useRef({ index: 0, offset: paragraphs[0].length });
   const fields = useRef<(HTMLTextAreaElement | null)[]>([]);
+  const backgroundPicker = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const urls = useRef(new Set<string>());
 
@@ -54,18 +60,28 @@ export default function Editor({ article, initial, initialTopic, initialPlace, t
     });
   }
 
-  function insert(file: File) {
-    const total = images.reduce((sum, image) => sum + (image.source instanceof File ? image.source.size : 0), 0);
+  function changeBackground(photo?: Photo) {
+    if (background && urls.current.delete(background.src)) URL.revokeObjectURL(background.src);
+    setBackground(photo);
+    if (!photo) setOpacity(backdropOpacity.initial);
+    setChanged(true);
+    setError("");
+  }
+
+  function insert(file: File, behindText = false) {
+    const kept = background && !behindText ? [...images, background] : images;
+    const total = kept.reduce((sum, image) => sum + (image.source instanceof File ? image.source.size : 0), 0);
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setError("format");
-    if (images.length >= limits.images || file.size > 12 * 1024 * 1024 || total + file.size > limits.upload) {
+    if (kept.length >= limits.images || file.size > 12 * 1024 * 1024 || total + file.size > limits.upload) {
       return setError("size");
     }
+    const src = URL.createObjectURL(file);
+    urls.current.add(src);
+    if (behindText) return changeBackground({ source: file, src });
     const { index, offset } = cursor.current;
     const text = paragraphs[index];
     const next = [...paragraphs];
     next.splice(index, 1, text.slice(0, offset), text.slice(offset));
-    const src = URL.createObjectURL(file);
-    urls.current.add(src);
     const pictures = [...images];
     pictures.splice(index, 0, { source: file, src, caption: "" });
     setParagraphs(next);
@@ -91,7 +107,7 @@ export default function Editor({ article, initial, initialTopic, initialPlace, t
     const button = (event.nativeEvent as SubmitEvent).submitter;
     const deleting = button?.getAttribute("value") === "delete";
     if (deleting && !confirm(t("confirm"))) return;
-    if (!deleting && (!title.trim() || (!images.length && !paragraphs.join("").trim()))) return setError("missing");
+    if (!deleting && (!title.trim() || (!background && !images.length && !paragraphs.join("").trim()))) return setError("missing");
     if (!deleting && paragraphs.join("").length > limits.text) return setError("long");
     const form = new FormData();
     form.set("action", deleting ? "delete" : article ? "update" : "create");
@@ -104,6 +120,8 @@ export default function Editor({ article, initial, initialTopic, initialPlace, t
       form.set("topic", topic);
       if (topic === "tips") form.set("destination", destination);
       form.set("title", title);
+      form.set("background", typeof background?.source === "number" ? String(background.source) : background?.source ?? "");
+      if (background) form.set("opacity", String(opacity));
       for (const text of paragraphs) form.append("paragraph", text);
       for (const photo of images) {
         form.append("image", typeof photo.source === "number" ? String(photo.source) : photo.source);
@@ -139,11 +157,7 @@ export default function Editor({ article, initial, initialTopic, initialPlace, t
           <button type="submit" className={s.primary}>{busy ? "…" : t(article ? "save" : "publish")}</button>
         </div>
         {error && <p role="alert" className={s.error}>{t(error)}</p>}
-        {preview ? <article>
-          <h1>{title || t("title")}</h1>
-          <div className={s.meta}><span>{nav(category)}</span></div>
-          <Reading title={title} paragraphs={paragraphs} images={images} />
-        </article> : <>
+        {!preview && <>
           <div className={s.bar}>
             <select value={category} aria-label={t("category")}
               onChange={event => {
@@ -153,23 +167,33 @@ export default function Editor({ article, initial, initialTopic, initialPlace, t
               }}>
               {categories.map(key => <option key={key} value={key}>{nav(key)}</option>)}
             </select>
-            <button type="button" className={s.secondary} onClick={() => {
-              const field = fields.current[cursor.current.index];
-              if (field) cursor.current.offset = field.selectionStart;
-              picker.current?.click();
-            }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/>
-                <path d="m5 21 9-9 7 7"/>
-              </svg>
-              {t("insert")}
-            </button>
-            <input ref={picker} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
-              const file = event.target.files?.[0];
-              if (file) insert(file);
-              event.target.value = "";
-            }} />
+            <div className={s.tools}>
+              <button type="button" className={s.secondary} onClick={() => backgroundPicker.current?.click()}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/>
+                  <path d="m5 21 9-9 7 7"/>
+                </svg>
+                {t(background ? "replaceBackground" : "background")}
+              </button>
+              <input ref={backgroundPicker} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
+                const file = event.target.files?.[0];
+                if (file) insert(file, true);
+                event.target.value = "";
+              }} />
+              <button type="button" className={s.inlineButton} onClick={() => {
+                const field = fields.current[cursor.current.index];
+                if (field) cursor.current.offset = field.selectionStart;
+                picker.current?.click();
+              }}>
+                {t("insert")}
+              </button>
+              <input ref={picker} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
+                const file = event.target.files?.[0];
+                if (file) insert(file);
+                event.target.value = "";
+              }} />
+            </div>
           </div>
           {choices.length > 0 && <div className={s.classify}>
             <label>{t("topic")}
@@ -185,39 +209,58 @@ export default function Editor({ article, initial, initialTopic, initialPlace, t
               </select>
             </label>}
           </div>}
-          <small>{t("hint")}</small>
-          <input className={s.title} placeholder={t("title")} aria-label={t("title")} maxLength={limits.title}
-            value={title} onChange={event => setTitle(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                fields.current[0]?.focus();
-              }
-            }} />
-          {paragraphs.map((text, index) => {
-            const photo = images[index];
-            return <div key={index}>
-              <textarea rows={2} ref={node => { fields.current[index] = node; }}
-                value={text} placeholder={t(index ? "continue" : "body")} aria-label={t("body") + " " + (index + 1)}
-                onBlur={event => { cursor.current = { index, offset: event.currentTarget.selectionStart }; }}
-                onFocus={event => { cursor.current = { index, offset: event.target.selectionStart }; }}
-                onChange={event => {
-                  cursor.current = { index, offset: event.target.selectionStart };
-                  setParagraphs(paragraphs.map((p, i) => i === index ? event.target.value : p));
-                }} />
-              {photo && <figure className={s.illustration}>
-                <Image unoptimized src={photo.src} alt={photo.caption} width={900} height={600} />
-                <div>
-                  <input aria-label={t("caption")} placeholder={t("caption")} maxLength={limits.caption}
-                    value={photo.caption} onChange={event => setImages(images.map((image, i) =>
-                      i === index ? { ...image, caption: event.target.value } : image))}
-                    onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
-                  <button type="button" onClick={() => remove(index)}>{t("remove")}</button>
-                </div>
-              </figure>}
-            </div>;
-          })}
+          {!background && <small>{t("hint")}</small>}
         </>}
+        {background && <div className={s.adjust}>
+          <label>
+            {t("opacity")}
+            <input type="range" min={backdropOpacity.min} max={backdropOpacity.max}
+              aria-label={t("opacity")} value={opacity} onChange={event => setOpacity(event.target.valueAsNumber)} />
+            <output>{opacity}%</output>
+          </label>
+          <button type="button" onClick={() => changeBackground()}>{t("removeBackground")}</button>
+        </div>}
+        <Paper background={background && { src: background.src, opacity }}>
+          {preview ? <article>
+            <h1>{title || t("title")}</h1>
+            <div className={s.meta}><span>{nav(category)}</span></div>
+            <Reading title={title} paragraphs={paragraphs} images={images} />
+          </article> : <>
+            <div className={s.title} data-title={title || t("title")}>
+              <textarea rows={1} placeholder={t("title")} aria-label={t("title")} maxLength={limits.title}
+                value={title} onChange={event => setTitle(event.target.value.replace(/[\r\n]+/g, " "))}
+                onKeyDown={event => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    fields.current[0]?.focus();
+                  }
+                }} />
+            </div>
+            {paragraphs.map((text, index) => {
+              const photo = images[index];
+              return <div key={index}>
+                <textarea rows={2} ref={node => { fields.current[index] = node; }}
+                  value={text} placeholder={t(index ? "continue" : "body")} aria-label={t("body") + " " + (index + 1)}
+                  onBlur={event => { cursor.current = { index, offset: event.currentTarget.selectionStart }; }}
+                  onFocus={event => { cursor.current = { index, offset: event.target.selectionStart }; }}
+                  onChange={event => {
+                    cursor.current = { index, offset: event.target.selectionStart };
+                    setParagraphs(paragraphs.map((p, i) => i === index ? event.target.value : p));
+                  }} />
+                {photo && <figure className={s.illustration}>
+                  <Image unoptimized src={photo.src} alt={photo.caption} width={900} height={600} />
+                  <div>
+                    <input aria-label={t("caption")} placeholder={t("caption")} maxLength={limits.caption}
+                      value={photo.caption} onChange={event => setImages(images.map((image, i) =>
+                        i === index ? { ...image, caption: event.target.value } : image))}
+                      onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
+                    <button type="button" onClick={() => remove(index)}>{t("remove")}</button>
+                  </div>
+                </figure>}
+              </div>;
+            })}
+          </>}
+        </Paper>
         {article && <button className={s.danger} type="submit" value="delete">{t("delete")}</button>}
       </fieldset>
     </form>

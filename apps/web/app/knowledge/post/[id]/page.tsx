@@ -6,7 +6,7 @@ import { destinations } from "@/lib/destinations";
 import { label } from "@/lib/places";
 import { topicOptions } from "@/lib/topics";
 import { findPost, adjacentPosts } from "@/lib/posts";
-import { Reading, PublicationDate, Pen } from "../../Reading";
+import { Paper, Reading, PublicationDate, Pen } from "../../Reading";
 import s from "../../knowledge.module.css";
 
 export default async function PostPage({ params }: PageProps<"/knowledge/post/[id]">) {
@@ -24,14 +24,16 @@ export default async function PostPage({ params }: PageProps<"/knowledge/post/[i
       {user === "owner" &&
         <Link className={s.secondary} href={"/knowledge/write?id=" + id}><Pen />{t("edit")}</Link>}
     </div>
-    <article>
-      <h1>{post.title}</h1>
-      <div className={s.meta}><span>Yunlong Liu</span><PublicationDate value={post.published} /></div>
-      {post.topic === "tips" && <Link className={s.mapLink} href={"/explore/map" + (place ? "/" + place.slug : "")}>
-        {nav("map")}{place && " · " + label(place, await getLocale())} →</Link>}
-      <Reading title={post.title} paragraphs={post.paragraphs}
-        images={post.images.map(image => ({ src: "/api/photos/" + image.id, caption: image.caption }))} />
-    </article>
+    <Paper background={post.background && { src: "/api/photos/" + post.background.id, opacity: post.background.opacity }}>
+      <article>
+        <h1>{post.title}</h1>
+        <div className={s.meta}><span>Yunlong Liu</span><PublicationDate value={post.published} /></div>
+        {post.topic === "tips" && <Link className={s.mapLink} href={"/explore/map" + (place ? "/" + place.slug : "")}>
+          {nav("map")}{place && " · " + label(place, await getLocale())} →</Link>}
+        <Reading title={post.title} paragraphs={post.paragraphs}
+          images={post.images.map(image => ({ src: "/api/photos/" + image.id, caption: image.caption }))} />
+      </article>
+    </Paper>
     <nav className={s.adjacent} aria-label={nav(post.category)}>
       {adjacent.map(link => <Link key={link.id} href={"/knowledge/post/" + link.id}>
         <small>{t(link.direction)}</small>{link.title}

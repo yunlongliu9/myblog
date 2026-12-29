@@ -34,6 +34,7 @@ export type Change = Classification & {
   category: Category;
   title: string;
   paragraphs: string[];
+  background?: { source: number | Buffer; opacity: number };
   images: { source: number | Buffer; caption: string }[];
 };
 
@@ -58,17 +59,21 @@ export function savePost(previous: Article | null, change: Change | null) {
     // Travel slugs never contain a colon. Only reuse photos belonging to this post.
     const slug = "post:" + id;
     if (change) {
-      const images = change.images.map(({ source, caption }) => ({
-        id: typeof source === "number" ? source : Number(sql.prepare(
-          "INSERT INTO photos (slug,image) VALUES (?,?)").run(slug, source).lastInsertRowid),
-        caption,
-      }));
+      const storePhoto = (source: number | Buffer) => typeof source === "number" ? source : Number(
+        sql.prepare("INSERT INTO photos (slug,image) VALUES (?,?)").run(slug, source).lastInsertRowid
+      );
+      const images = change.images.map(({ source, caption }) => ({ id: storePhoto(source), caption }));
       const { paragraphs, topic, destination } = change;
-      const body: ArticleBody = { paragraphs, images, topic, destination };
+      const background = change.background && {
+        id: storePhoto(change.background.source), opacity: change.background.opacity,
+      };
+      const body: ArticleBody = { paragraphs, images, topic, destination, background };
       sql.prepare("UPDATE posts SET category=?, title=?, content=?, revision=? WHERE id=?")
         .run(change.category, change.title, JSON.stringify(body), (previous?.revision ?? 0) + 1, id);
-      for (const old of previous?.images ?? []) {
-        if (!images.some(image => image.id === old.id)) {
+      const oldPhotos: { id: number }[] = [...(previous?.images ?? [])];
+      if (previous?.background) oldPhotos.push(previous.background);
+      for (const old of oldPhotos) {
+        if (old.id !== background?.id && !images.some(image => image.id === old.id)) {
           sql.prepare("DELETE FROM photos WHERE slug=? AND id=?").run(slug, old.id);
         }
       }

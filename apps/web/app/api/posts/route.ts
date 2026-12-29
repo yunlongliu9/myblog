@@ -1,5 +1,5 @@
 import { currentUser, sameOrigin } from "@/lib/session";
-import { isCategory, articleLimits as limits } from "@/lib/knowledge";
+import { backdropOpacity, isCategory, articleLimits as limits } from "@/lib/knowledge";
 import { findPost, savePost, type Change } from "@/lib/posts";
 import { validTopic } from "@/lib/topics";
 import { destinations } from "@/lib/destinations";
@@ -28,10 +28,13 @@ export async function POST(request: Request) {
   const paragraphs = form.getAll("paragraph");
   const captions = form.getAll("caption");
   const images = form.getAll("image");
+  // Older editors omit this field. Only an explicit empty value removes a saved backdrop.
+  const background = form.get("background") ?? String(previous?.background?.id ?? "");
+  if (form.getAll("background").length > 1 || form.getAll("opacity").length > 1) return fail();
   if (!isCategory(category) || typeof title !== "string" || !title.trim() || title.length > limits.title ||
-      images.length > limits.images || paragraphs.length !== images.length + 1 ||
+      images.length + Number(!!background) > limits.images || paragraphs.length !== images.length + 1 ||
       images.length !== captions.length || !paragraphs.every(p => typeof p === "string") ||
-      paragraphs.join("").length > limits.text || (!images.length && !paragraphs.join("").trim())) return fail();
+      paragraphs.join("").length > limits.text || (!background && !images.length && !paragraphs.join("").trim())) return fail();
 
   const change: Change = { category, title: title.trim(), paragraphs, images: [] };
   const topic = form.get("topic") ?? "";
@@ -46,6 +49,23 @@ export async function POST(request: Request) {
     change.destination = destination;
   }
   let size = 0;
+  if (background) {
+    const raw = form.get("opacity") ?? String(previous?.background?.opacity ?? backdropOpacity.initial);
+    if (typeof raw !== "string" || !/^\d+$/.test(raw)) return fail();
+    const opacity = Number(raw);
+    if (opacity < backdropOpacity.min || opacity > backdropOpacity.max) return fail();
+    if (typeof background === "string") {
+      const owned = previous?.background;
+      if (!owned || background !== String(owned.id)) return fail();
+      change.background = { source: owned.id, opacity };
+    } else {
+      size = background.size;
+      if (size > maxSize) return fail(413);
+      const source = await preparePhoto(background);
+      if (!source) return fail(415);
+      change.background = { source, opacity };
+    }
+  }
   for (const [index, item] of images.entries()) {
     const caption = captions[index];
     if (typeof caption !== "string" || caption.length > limits.caption) return fail();

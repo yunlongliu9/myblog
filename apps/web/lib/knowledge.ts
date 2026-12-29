@@ -9,8 +9,11 @@ export type Option = { value: string; label: string };
 export type Topic = Option & { category: "life" | "travel" };
 export type Classification = { topic?: string; destination?: string };
 
-// Each image separates two text fields. Either field can be empty.
+export const backdropOpacity = { min: 8, initial: 18, max: 28 };
+
+// Only inline images separate paragraphs. The backdrop belongs to the whole post.
 export type ArticleBody = Classification & {
+  background?: { id: number; opacity: number };
   paragraphs: string[];
   images: { id: number; caption: string }[];
 };
