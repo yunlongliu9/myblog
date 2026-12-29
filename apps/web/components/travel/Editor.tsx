@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import styles from "./travel.module.css";
 
-export default function Editor({ slug, note, photos }: { slug: string; note: string; photos: number[] }) {
+function useTravelForm(slug: string) {
   const router = useRouter();
   const t = useTranslations("Travel");
   const [status, setStatus] = useState("");
@@ -32,6 +32,22 @@ export default function Editor({ slug, note, photos }: { slug: string; note: str
     router.refresh();
   }
 
+  return { status, submit };
+}
+
+export function DeletePhoto({ slug, id }: { slug: string; id: number }) {
+  const { status, submit } = useTravelForm(slug);
+  const t = useTranslations("Travel");
+  return <form onSubmit={submit}>
+    <input type="hidden" name="remove" value={id} />
+    <button disabled={status === "busy"}>{t("remove")}</button>
+    <span role="status">{status === "error" && t("error")}</span>
+  </form>;
+}
+
+export default function Editor({ slug, note }: { slug: string; note: string }) {
+  const { status, submit } = useTravelForm(slug);
+  const t = useTranslations("Travel");
   return <fieldset className={styles.editor} disabled={status === "busy"}>
     <form onSubmit={submit}>
       <label>{t("edit")}
@@ -45,10 +61,6 @@ export default function Editor({ slug, note, photos }: { slug: string; note: str
       </label>
       <button>{t("upload")}</button>
     </form>
-    {photos.map((id, i) => <form key={id} onSubmit={submit} className="inline-block">
-      <input type="hidden" name="remove" value={id} />
-      <button>{t("remove")} #{i+1}</button>
-    </form>)}
     <p role="status">{status === "busy" ? "…" : status ? t(status) : ""}</p>
   </fieldset>;
 }

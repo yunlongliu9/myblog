@@ -75,7 +75,7 @@
 .caption {white-space:nowrap; line-height:24px; color:#fff; font-size:13px; font-weight:500; text-shadow:0 1px 4px #06141c,0 0 2px #06141c}
 .back, .external {font-size:14px; color:var(--accent); display:inline-block}
 .back:hover, .external:hover {text-decoration:underline}
-.article {display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(300px,1fr); gap:6vw; margin-top:42px}
+.article {display:grid; grid-template-columns:minmax(0, 2.45fr) minmax(278px,1fr); gap:clamp(28px,4vw,60px); margin-top:32px}
 .article .frame {height:330px; border-radius:16px}
 .article .external {margin:12px 0 34px}
 .article h2 {font: 28px Georgia, serif; margin-bottom:12px}
@@ -83,7 +83,34 @@
 .kicker {font-size:13px; font-weight:500; letter-spacing:.14em; color:var(--accent); text-transform:uppercase; margin-bottom:18px}
 .coords {color:var(--muted); font:14px/1.6 var(--font-geist-mono),monospace; margin-top:16px; white-space:pre-wrap}
 .story {font:21px/1.8 Georgia,serif; margin-top:32px; white-space:pre-wrap; overflow-wrap:anywhere}
-.editor {margin-top:30px; border-top:1px solid var(--line); font-size:14px; min-width:0}
+.album {margin-top:28px; scroll-margin-top:84px}
+.albumHead, .albumHead nav {display:flex; align-items:center; gap:10px}
+.albumHead {justify-content:space-between; margin-bottom:14px}
+.albumHead h2 {margin:0; font-size:24px}
+.albumHead h2 span {font:14px var(--font-geist-sans),sans-serif; color:var(--muted); margin-left:4px}
+.albumHead strong {font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; min-width:48px; text-align:center}
+.albumHead nav :is(a,span) {
+  display:grid; place-items:center; width:40px; height:40px; border:1px solid var(--line);
+  border-radius:50%; font-size:20px; color:var(--accent);
+}
+.albumHead nav a:is(:hover,:focus-visible) {background:var(--tint); border-color:var(--accent)}
+.albumHead nav span {opacity:.35}
+.pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(12px,1.5vw,22px)}
+.pair figure:only-child {grid-column:1/-1}
+.print {display:block; position:relative; height:min(38vw,54svh,540px); border-radius:12px; overflow:hidden; background:var(--tint); cursor:zoom-in}
+.print img {object-fit:contain}
+.pair figcaption {margin-top:10px; font-size:15px; overflow-wrap:anywhere}
+.editPhoto, .editJournal {margin-top:10px; font-size:14px}
+.editJournal {margin-top:24px; padding-top:18px; border-top:1px solid var(--line)}
+.editPhoto summary, .editJournal summary {color:var(--accent); cursor:pointer; padding:6px 0}
+.editPhoto > form:not(.portfolio) button {cursor:pointer; color:var(--muted); text-decoration:underline}
+.editPhoto > form:not(.portfolio) button:hover {color:#dc4545}
+@media (max-width:600px) {
+  .pair {grid-template-columns:minmax(0,1fr); gap:18px}
+  .print {height:min(110vw,53svh)}
+  .albumHead nav {gap:6px}
+}
+.editor { font-size:14px; min-width:0}
 .editor form {margin:22px 10px 0 0}
 .editor input, .editor textarea {display:block; width:100%; margin:10px 0; padding:12px; border:1px solid var(--line); border-radius:8px}
 .editor button {background:var(--tint); color:var(--accent); padding:9px 16px; border-radius:8px; cursor:pointer}

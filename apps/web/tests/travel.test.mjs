@@ -256,6 +256,34 @@ test("public reading, reserved owner, journal writes, session revocation and per
     assert.match(await read("/explore/map/vik"), /Exploring Berlin/);
   });
 
+  await t.test("place pages show at most two photos including the built-in cover", async () => {
+    const links = html => Array.from(html.matchAll(/<a [^>]*href="(\/(?:api\/photos\/\d+|images\/travel\/church\.jpeg))"/g), m => m[1]);
+    for (const slug of ["vik", "munich"]) {
+      const path = "/explore/map/" + slug;
+      const endpoint = "/api/travel/" + slug;
+      const cover = slug === "vik" ? ["/images/travel/church.jpeg"] : [];
+      assert.deepEqual(links(await read(path)), cover);
+      for (let n = cover.length; n < 5; n++) {
+        assert.equal((await post(endpoint, upload, owner)).status, 204);
+      }
+      const first = await read(path);
+      const second = await read(path + "?page=2");
+      const last = await read(path + "?page=3");
+      const all = [...links(first), ...links(second), ...links(last)];
+      assert.deepEqual([links(first).length, links(second).length, links(last).length], [2, 2, 1]);
+      assert.equal(new Set(all).size, 5);
+      assert.deepEqual(all.slice(0, cover.length), cover);
+      assert.match(first, /\?page=2#photos/);
+      assert.doesNotMatch(last, /rel="next"/);
+      assert.deepEqual(links(await read(path + "?page=-1")), links(first));
+      assert.deepEqual(links(await read(path + "?page=999")), links(last));
+      const remove = new FormData();
+      remove.set("remove", all.at(-1).split("/").pop());
+      assert.equal((await post(endpoint, remove, owner)).status, 204);
+      assert.deepEqual(links(await read(path + "?page=3")), links(second));
+    }
+  });
+
   await t.test("portfolio is opt-in, place-bound and keeps the original when unlisted", async () => {
     const gallery = "/explore/photography";
     assert.doesNotMatch(await read(gallery), /\/api\/photos\/1"/);

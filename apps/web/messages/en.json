@@ -305,6 +305,10 @@
     "save": "Save",
     "saved": "Saved",
     "error": "Could not save. Check the file format, size and your login.",
+    "photos": "Photos",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "managePhoto": "Manage photo",
     "nearby": "Nearby stops",
     "iceland": "Iceland · Ring Road",
     "photo": "Photo from {place}"

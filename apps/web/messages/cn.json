@@ -305,6 +305,10 @@
     "save": "保存",
     "saved": "已保存",
     "error": "保存失败，请检查文件格式、大小和登录状态。",
+    "photos": "照片",
+    "previousPage": "上一页",
+    "nextPage": "下一页",
+    "managePhoto": "管理照片",
     "nearby": "附近的足迹",
     "iceland": "冰岛 · 环岛自驾",
     "photo": "摄于{place}"

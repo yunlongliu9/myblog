@@ -305,6 +305,10 @@
     "save": "Speichern",
     "saved": "Gespeichert",
     "error": "Speichern fehlgeschlagen. Prüfe Format, Größe und Anmeldung.",
+    "photos": "Fotos",
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite",
+    "managePhoto": "Foto verwalten",
     "nearby": "Nahe Reiseziele",
     "iceland": "Island · Ringstraße",
     "photo": "Foto aus {place}"
