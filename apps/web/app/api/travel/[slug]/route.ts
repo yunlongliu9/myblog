@@ -1,9 +1,7 @@
-import sharp from "sharp";
+import { preparePhoto, maxSize } from "@/lib/photos";
 import { db } from "@/lib/db";
 import { currentUser, sameOrigin } from "@/lib/session";
 import { places } from "@/lib/places";
-
-const maxSize = 12 * 1024 * 1024;
 
 export async function POST(request: Request, context: RouteContext<"/api/travel/[slug]">) {
   if (!sameOrigin(request) || await currentUser() !== "owner") {
@@ -25,16 +23,8 @@ export async function POST(request: Request, context: RouteContext<"/api/travel/
       ON CONFLICT(slug) DO UPDATE SET body = excluded.body`).run(slug, note.trim());
   } else if (file instanceof File && file.size > 0) {
     if (file.size > maxSize) return new Response(null, { status: 413 });
-    let image: Buffer;
-    try {
-      const input = sharp(await file.arrayBuffer(), { limitInputPixels: 52_000_000 });
-      const { format } = await input.metadata();
-      if (!["jpeg", "png", "webp"].includes(format)) return invalid();
-      image = await input.rotate().resize({ width: 2400, height: 2400, fit: "inside",
-        withoutEnlargement: true }).webp({ quality: 87 }).toBuffer();
-    } catch {
-      return invalid();
-    }
+    const image = await preparePhoto(file);
+    if (!image) return invalid();
     db().prepare("INSERT INTO photos (slug, image) VALUES (?, ?)").run(slug, image);
   } else if (typeof remove === "string" && /^\d+$/.test(remove)) {
     db().prepare("DELETE FROM photos WHERE slug = ? AND id = ?").run(slug, remove);

@@ -1,3 +1,4 @@
+import { categories } from "@/lib/knowledge";
 import { currentUser } from "@/lib/session";
 import Link from "next/link";
 import NavLink from "./NavLink";
@@ -9,7 +10,7 @@ import ThemeSwitcher from "./ThemeSwitcher";
 import AccountButton from "./AccountButton";
 
 export default async function Navbar() {
-  const t = await getTranslations("Navbar");
+  const [t, knowledge] = await Promise.all([getTranslations("Navbar"), getTranslations("Knowledge")]);
 
   const navItems = [
     { label: t("ai"), href: "/ai" },
@@ -17,10 +18,8 @@ export default async function Navbar() {
   ];
 
   const knowledgeItems = [
-    { label: t("it"), href: "/knowledge/it" },
-    { label: t("travel"), href: "/knowledge/travel" },
-    { label: t("investment"), href: "/knowledge/investment" },
-    { label: t("life"), href: "/knowledge/life" },
+    { label: knowledge("all"), href: "/knowledge" },
+    ...categories.map(key => ({ label: t(key), href: "/knowledge/" + key })),
   ];
 
   const exploreItems = [

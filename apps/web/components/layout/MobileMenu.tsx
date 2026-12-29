@@ -90,7 +90,7 @@ useEffect(() => {
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full w-full border-b border-zinc-200 bg-white p-6 shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="absolute left-0 top-full max-h-[calc(100dvh-72px)] w-full overflow-y-auto border-b border-zinc-200 bg-white p-6 shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
           <div className="flex flex-col gap-4">
             <div className="font-semibold">{knowledgeLabel}</div>
 

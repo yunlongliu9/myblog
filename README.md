@@ -166,3 +166,29 @@ pnpm build
 pnpm typecheck
 pnpm --filter web exec node --test tests/travel.test.mjs
 ```
+
+## Knowledge posts
+
+Open `/knowledge` for the latest posts or select IT & Technology, Travel,
+Investment or Life & Society in the Knowledge menu. Posts are ordered by
+publication, 12 per page. Readers can move between articles in the same
+category. A post keeps its link when its title or category changes.
+
+After signing in as `owner`, select **New post**, enter the title and text,
+and place the cursor where an image should appear. Use **Insert image** to
+add a JPEG, PNG or WebP file and an optional caption. Preview the post and
+choose **Publish**. Edits are local until saved. The first photo appears in
+the list. Posts are public and keep the language in which they were written.
+
+Each post supports 20 images, up to 12 MiB each and 48 MiB of new uploads per
+save. Photos and text are committed together in the existing SQLite volume.
+To edit or permanently remove a post, open it as the owner and select **Edit**.
+Removal deletes the post's own images. Back up the volume before migrating hosts.
+
+Rebuild the web service and reload the updated Nginx upload configuration
+when deploying this feature.
+
+```sh
+docker compose up -d --build --no-deps web
+docker compose up -d --force-recreate --no-deps nginx
+```

@@ -22,6 +22,11 @@ export function db() {
     CREATE TABLE IF NOT EXISTS attempts (
       bucket TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS posts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL, title TEXT NOT NULL,
+      published INTEGER NOT NULL, revision INTEGER NOT NULL DEFAULT 1, content TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS posts_category ON posts(category, id);
     CREATE TABLE IF NOT EXISTS notes (
       slug TEXT PRIMARY KEY, body TEXT NOT NULL
     );
