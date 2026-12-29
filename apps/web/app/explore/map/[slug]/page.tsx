@@ -4,16 +4,18 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { currentUser } from "@/lib/session";
 import { db } from "@/lib/db";
-import { places, label, coordinates, countryName, type Place } from "@/lib/places";
+import { destinations } from "@/lib/destinations";
+import { label, coordinates, countryName, type Place } from "@/lib/places";
 import Atlas from "@/components/travel/Atlas";
 import Editor from "@/components/travel/Editor";
 import styles from "@/components/travel/travel.module.css";
 
 export default async function Page({ params }: PageProps<"/explore/map/[slug]">) {
   const { slug } = await params;
+  const [locale, t, user] = await Promise.all([getLocale(), getTranslations("Travel"), currentUser()]);
+  const places = destinations();
   const place = places.find(p => p.slug === slug);
   if (!place) notFound();
-  const [locale, t, user] = await Promise.all([getLocale(), getTranslations("Travel"), currentUser()]);
   const descriptions = await getTranslations("Places");
   const name = label(place, locale);
   const note = String(db().prepare("SELECT body FROM notes WHERE slug = ?").get(slug)?.body ?? "");
@@ -26,10 +28,10 @@ export default async function Page({ params }: PageProps<"/explore/map/[slug]">)
     <Link href="/explore/map" className={styles.back}>← {t("back")}</Link>
     <article className={styles.article}>
       <div>
-        <p className={styles.kicker}>{place.country === "IS" ? t("iceland") : countryName(place.country, locale)}</p>
+        <p className={styles.kicker}>{place.country === "IS" && !slug.startsWith("place-") ? t("iceland") : countryName(place.country, locale)}</p>
         <h1>{name}</h1>
         <p className={styles.coords}>{name !== place.local && <>{place.local} · </>}{coordinates(place)}</p>
-        <p className={styles.story}>{note || descriptions(place.slug)}</p>
+        {(note || descriptions.has(slug)) && <p className={styles.story}>{note || descriptions(slug)}</p>}
         {place.photo && <Image src={place.photo} width={1100} height={780} alt={t("photo", { place: name })} className="mt-8 h-auto w-full rounded-xl" />}
         {photos.map((id, index) => <figure key={id} className="mt-7">
           <a href={"/api/photos/" + id}>

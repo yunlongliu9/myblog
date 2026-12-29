@@ -1,22 +1,34 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import type * as Leaflet from "leaflet";
-import { label, type Place } from "@/lib/places";
+import { label, validPoint, type Place } from "@/lib/places";
 import "leaflet/dist/leaflet.css";
 import styles from "./travel.module.css";
 
-type Props = { points: Place[]; highlight?: string; detail?: boolean };
+export type Pin = { lat: number; lng: number; focus?: boolean };
+type Props = {
+  points: Place[]; highlight?: string; detail?: boolean;
+  onPick?: (pin: Pin) => void; pin?: Pin;
+};
 
-export default function Atlas({ points, highlight, detail = false }: Props) {
+export default function Atlas({ points, highlight, detail = false, onPick, pin }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const fit = useRef<() => void>(() => {});
   const toggle = useRef<() => void>(() => {});
   const [streets, setStreets] = useState(detail);
   const [failed, setFailed] = useState(false);
   const streetMode = useRef(detail);
+  const placePin = useRef<(point?: Pin) => void>(() => {});
+  const syncPin = useEffectEvent(() => placePin.current(pin));
+  const pick = useEffectEvent((point: Leaflet.LatLng) => {
+    if (!onPick) return false;
+    if (!validPoint(point.lat, point.lng)) return true;
+    onPick({ lat: +point.lat.toFixed(6), lng: +point.lng.toFixed(6) });
+    return true;
+  });
   const locale = useLocale();
   const t = useTranslations("Travel");
   const router = useRouter();
@@ -31,9 +43,10 @@ export default function Atlas({ points, highlight, detail = false }: Props) {
       ]);
       if (!box.current || cancelled) return;
       const map = L.map(box.current, {
-        minZoom: 2, maxZoom: 18, zoomSnap: 0.25, zoomControl: false, preferCanvas: true, trackResize: false,
+        minZoom: 0, maxZoom: 18, zoomSnap: 0.25, zoomControl: false, preferCanvas: true, trackResize: false,
         scrollWheelZoom: !detail, attributionControl: false, maxBounds: [[-85,-180],[85,180]],
       });
+      map.on("click", event => pick(event.latlng));
       const credits = L.control.attribution({ prefix: false }).addTo(map);
       credits.addAttribution('<a href="https://www.naturalearthdata.com/">Natural Earth</a>');
       L.control.zoom({ position: "bottomright" }).addTo(map);
@@ -135,6 +148,7 @@ export default function Atlas({ points, highlight, detail = false }: Props) {
             }
           });
           marker.on("click", () => {
+            if (!multiple && pick(marker.getLatLng())) return;
             if (multiple) map.fitBounds(L.latLngBounds(members), {padding: [60,60], maxZoom: 13});
             else router.push("/explore/map/" + first.slug);
           });
@@ -163,16 +177,35 @@ export default function Atlas({ points, highlight, detail = false }: Props) {
       frame();
       layer(streetMode.current);
       map.on("moveend", draw);
+      let preview: Leaflet.Marker | undefined;
+      placePin.current = point => {
+        preview?.remove();
+        if (!point) return;
+        preview = L.marker(point, {
+          interactive: false, keyboard: false, zIndexOffset: 1500,
+          icon: L.divIcon({
+            className: styles.pin, iconSize: [30,36], iconAnchor: [15,36],
+            html: '<svg width="30" height="36" viewBox="0 0 30 36" aria-hidden="true">' +
+              '<path fill="#08786f" stroke="white" stroke-width="2.5" d="M15 34Q2 21 2 14a13 13 0 1 1 26 0Q28 21 15 34Z"/>' +
+              '<circle cx="15" cy="14" r="5" fill="white"/></svg>',
+          }),
+        }).addTo(map);
+        if (point.focus) map.setView(point, streetMode.current ? 13 : 7, { animate: false });
+      };
+      syncPin();
       const observer = new ResizeObserver(() => {
         map.invalidateSize();
         frame();
+        syncPin();
       });
       observer.observe(box.current);
-      dispose = () => { observer.disconnect(); map.remove(); };
+      dispose = () => { placePin.current = () => {}; observer.disconnect(); map.remove(); };
     }
     void init();
     return () => { cancelled = true; dispose?.(); };
   }, [points, detail, locale, router, t]);
+
+  useEffect(() => { placePin.current(pin); }, [pin]);
 
   useEffect(() => {
     const node = box.current;
@@ -188,7 +221,7 @@ export default function Atlas({ points, highlight, detail = false }: Props) {
   }, [highlight]);
 
   return <div className={styles.frame}>
-    <div ref={box} className={styles.map} />
+    <div ref={box} className={styles.map} data-picking={!!onPick} />
     <div className={styles.tools}>
       <button onClick={() => toggle.current()}>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">

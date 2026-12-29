@@ -117,8 +117,15 @@ Open [Travel Map](https://yunlongliu.tech/explore/map) from Explore. Select a gl
 point or a destination in the country list. Numbered markers zoom to nearby stops.
 The overview uses Leaflet with a local Natural Earth atlas. Street view requests
 tiles from OpenStreetMap in the visitor's browser. No API key is required.
-Edit the coordinates and slugs in `apps/web/lib/places.ts` and the matching
-`Places` descriptions under `apps/web/messages`. Keep published slugs stable.
+
+Sign in as `owner` and choose **Add place** above the destination filter.
+Use **Find** to search for a place via Photon (OpenStreetMap), or paste
+decimal coordinates such as `49.58916, 10.98121` into that field. You can
+also click the map to set or move the preview pin. Only a submitted text
+search sends the query to Photon. Check the name and country before choosing
+**Publish to map**. This creates a public journal page and opens it for editing.
+New places use the existing SQLite volume and keep their name in all languages.
+The original destinations keep their slugs and localized display names.
 
 Visitors can read every journal. Public registration at `/register` creates a
 reader account. The reserved username `owner` cannot be registered. Sign in

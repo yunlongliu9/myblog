@@ -100,6 +100,46 @@ test("public reading, reserved owner, journal writes, session revocation and per
   assert.match(await publicPage.text(), /Berlin in winter/);
   const photo = await fetch(base + "/api/photos/1");
   assert.equal(photo.headers.get("content-type"), "image/webp");
+  await t.test("only the owner can pin a place, then publish notes and photos that survive restart", async () => {
+    const endpoint = "/api/travel";
+    const lookup = endpoint + "/lookup";
+    assert.equal((await post(lookup, { query: "Sydney" }, reader)).status, 403);
+    assert.equal((await post(lookup, { query: "Sydney" }, owner, "https://example.org")).status, 403);
+    assert.equal((await post(lookup, { query: "" }, owner)).status, 400);
+    const place = { name: "Sydney", lat: -33.8688, lng: 151.2093, country: "AU" };
+    assert.equal((await post(endpoint, place)).status, 403);
+    assert.equal((await post(endpoint, place, reader)).status, 403);
+    assert.equal((await post(endpoint, place, owner, "https://example.org")).status, 403);
+    for (const bad of [{ name: " " }, { country: "ZZ" }, { lat: null }, { lng: 200 }, { lat: 91 }]) {
+      assert.equal((await post(endpoint, { ...place, ...bad }, owner)).status, 400);
+    }
+    const original = await post(endpoint, { name: "Berlin", country: "DE", lat: 52.52, lng: 13.405 }, owner);
+    assert.equal(original.status, 409);
+    assert.equal((await original.json()).slug, "berlin");
+
+    const added = await post(endpoint, place, owner);
+    assert.equal(added.status, 201);
+    const { slug } = await added.json();
+    assert.match(slug, /^place-[a-f0-9-]+$/);
+    const repeated = await post(endpoint, place, owner);
+    assert.equal(repeated.status, 409);
+    assert.equal((await repeated.json()).slug, slug);
+    const entry = endpoint + "/" + slug;
+    const text = new FormData();
+    text.set("note", "Sydney Harbour");
+    assert.equal((await post(entry, text, reader)).status, 403);
+    assert.equal((await post(entry, text, owner)).status, 204);
+    assert.equal((await post(entry, upload, owner)).status, 204);
+    await start(secret);
+    const map = await (await fetch(base + "/explore/map")).text();
+    assert.match(map, /Australia/);
+    assert.match(map, new RegExp(slug));
+    const page = await (await fetch(base + "/explore/map/" + slug)).text();
+    assert.match(page, /Sydney Harbour/);
+    assert.match(page, /33.869° S/);
+    assert.match(page, /[\/]api[\/]photos[\/]\d+/);
+  });
+
   await t.test("Knowledge posts enforce ownership, preserve order and clean up images", async () => {
     const submit = (data, cookie = owner) => post("/api/posts", data, cookie);
     const read = async path => (await fetch(base + path)).text();

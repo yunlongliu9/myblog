@@ -1,14 +1,14 @@
 import { preparePhoto, maxSize } from "@/lib/photos";
 import { db } from "@/lib/db";
 import { currentUser, sameOrigin } from "@/lib/session";
-import { places } from "@/lib/places";
+import { destinations } from "@/lib/destinations";
 
 export async function POST(request: Request, context: RouteContext<"/api/travel/[slug]">) {
   if (!sameOrigin(request) || await currentUser() !== "owner") {
     return new Response(null, { status: 403 });
   }
   const { slug } = await context.params;
-  if (!places.some(place => place.slug === slug)) return new Response(null, { status: 404 });
+  if (!destinations().some(place => place.slug === slug)) return new Response(null, { status: 404 });
   if (Number(request.headers.get("content-length")) > maxSize + 65536) {
     return new Response(null, { status: 413 });
   }

@@ -27,6 +27,10 @@ export function db() {
       published INTEGER NOT NULL, revision INTEGER NOT NULL DEFAULT 1, content TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS posts_category ON posts(category, id);
+    CREATE TABLE IF NOT EXISTS destinations (
+      slug TEXT PRIMARY KEY, name TEXT NOT NULL, country TEXT NOT NULL,
+      lat REAL NOT NULL, lng REAL NOT NULL, UNIQUE(lat, lng)
+    );
     CREATE TABLE IF NOT EXISTS notes (
       slug TEXT PRIMARY KEY, body TEXT NOT NULL
     );

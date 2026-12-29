@@ -103,3 +103,59 @@
   .article aside {margin-top:30px}
   .caption {font-size:11px}
 }
+
+.index {min-width:0}
+.index > .add {margin:0 10px 12px}
+.add {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:42px;
+  padding:10px 14px;
+  color:#fff;
+  background:#09685f;
+  border-radius:11px;
+  font-size:14px;
+  font-weight:550;
+  cursor:pointer;
+}
+.add span {font:22px/1 Arial}
+.add:hover:not(:disabled) {background:#0b796e}
+.create {padding:0 10px 12px; overflow-y:auto; font-size:14px; scrollbar-width:thin}
+.create header, .find {display:flex; align-items:center; gap:8px; justify-content:space-between}
+.create h2 {font-size:19px; font-weight:600; letter-spacing:-.02em}
+.create header button, .create a {color:var(--accent)}
+.create header button:hover, .create a:hover {text-decoration:underline}
+.create p, .create small, .create output {display:block; color:var(--muted); line-height:1.55}
+.create p {margin:10px 0 14px; font-size:13px}
+.create output {font:13px/1.5 var(--font-geist-mono), monospace}
+.create button {cursor:pointer}
+.create :disabled {opacity:.55; cursor:default}
+.create :focus-visible, .add:focus-visible {outline:2px solid var(--accent); outline-offset:2px}
+.create input, .create select {
+  display:block;
+  width:100%;
+  min-width:0;
+  background:var(--background);
+  color:var(--foreground);
+  border:1px solid var(--line);
+  padding:10px;
+  height:42px;
+  border-radius:9px;
+}
+.create input::placeholder {color:var(--muted)}
+.find button {background:var(--tint); color:var(--accent); border-radius:9px; padding:10px 12px; height:42px}
+.create > small {margin-top:7px}
+.matches {margin-top:10px; max-height:190px; overflow:auto; scrollbar-width:thin}
+.matches button {display:block; text-align:left; width:100%; overflow-wrap:anywhere; padding:9px 10px; border-bottom:1px solid var(--line)}
+.matches button:hover, .matches button:focus-visible {background:var(--tint)}
+.publish {display:grid; grid-template-columns:minmax(0,1fr); gap:13px; margin-top:16px; padding-top:16px; border-top:1px solid var(--line)}
+.publish input, .publish select {margin-top:5px}
+.pin {pointer-events:none; filter:drop-shadow(0 2px 4px #0008)}
+.map[data-picking=true] {cursor:crosshair}
+.stop {overflow-wrap:anywhere}
+@media (max-width:840px) {
+  .create {overflow:visible; padding-bottom:18px}
+  .create input, .create select {font-size:16px}
+}
