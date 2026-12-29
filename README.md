@@ -121,7 +121,7 @@ Edit the coordinates and slugs in `apps/web/lib/places.ts` and the matching
 `Places` descriptions under `apps/web/messages`. Keep published slugs stable.
 
 Visitors can read every journal. Public registration at `/register` creates a
-read-only account. The reserved username `owner` cannot be registered. Sign in
+reader account. The reserved username `owner` cannot be registered. Sign in
 at `/login` with that name to edit a destination, upload JPEG, PNG or WebP
 photos (12 MiB each), or remove uploaded photos. Saving a note replaces
 the default description in every language. Clear the note to restore the
@@ -148,7 +148,7 @@ curl.exe --fail http://localhost/explore/map
    change the variable and recreate the web container. Previous owner sessions
    stop working.
 
-SQLite holds reader accounts, sessions, journal text and images in the
+SQLite holds reader accounts, sessions, journal text, appointments, chats and images in the
 `blog-data` volume mounted at `/data`. Back up this volume while the web
 service is stopped. Avoid `docker compose down -v` as it removes named volumes.
 
@@ -164,7 +164,7 @@ pnpm install --frozen-lockfile
 pnpm lint
 pnpm build
 pnpm typecheck
-pnpm --filter web exec node --test tests/travel.test.mjs
+pnpm --filter web exec node --test tests/travel.test.mjs tests/conversations.test.mjs
 ```
 
 ## Knowledge posts
@@ -192,3 +192,16 @@ when deploying this feature.
 docker compose up -d --build --no-deps web
 docker compose up -d --force-recreate --no-deps nginx
 ```
+
+## Chat with me
+
+Open `/ai` to choose a topic, time and language. A reader account can request
+a private 30-minute conversation, view its status at `/ai/bookings` and chat
+with the owner after confirmation. Only the owner can publish times and
+review requests. This does not grant readers permission to publish posts
+or edit the travel journal.
+
+The default mode is free and uses the existing owner credentials and
+SQLite volume. Google Calendar, Zoom, Resend, Stripe and opt-in Gemini
+summaries are optional. See the [setup and test guide](docs/chat-with-me.md)
+for configuration, payment and refund behavior, retention and troubleshooting.

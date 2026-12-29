@@ -3,12 +3,13 @@ import Container from "@/components/ui/Container";
 import { getTranslations } from "next-intl/server";
 
 export default async function Footer() {
-  const t = await getTranslations("Footer");
+  const [t, nav] = await Promise.all([getTranslations("Footer"), getTranslations("Navbar")]);
 
   const links = [
     { label: t("home"), href: "/" },
     { label: t("projects"), href: "/explore/projects" },
     { label: t("travel"), href: "/explore/map" },
+    { label: nav("ai"), href: "/ai" },
     { label: t("services"), href: "/services" },
   ];
 
@@ -35,6 +36,7 @@ export default async function Footer() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false}
                   className="text-sm text-zinc-600 hover:text-blue-500 dark:text-zinc-400"
                 >
                   {item.label}

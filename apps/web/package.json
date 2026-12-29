@@ -15,6 +15,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "sharp": "0.35.5",
+    "stripe": "23.4.0",
     "topojson-client": "3.1.0",
     "world-atlas": "2.0.2"
   },

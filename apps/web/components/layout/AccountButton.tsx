@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 export default function AccountButton({ user }: { user: string | null }) {
+  const chat = useTranslations("Chat");
   const account = useTranslations("Account");
   const [failed, setFailed] = useState(false);
   async function logout() {
@@ -58,11 +59,15 @@ export default function AccountButton({ user }: { user: string | null }) {
       {isOpen && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-40 rounded-lg border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+          className="absolute right-0 top-full z-50 mt-2 w-52 rounded-lg border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
         >
           {user ? <>
             <p className="truncate px-3 py-2 text-sm">{user}</p>
             <p className="px-3 text-xs opacity-70">{account(user === "owner" ? "owner" : "reader")}</p>
+            <Link href="/ai/bookings" role="menuitem" prefetch={false} onClick={() => setIsOpen(false)}
+              className="mt-2 block rounded px-3 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800">
+              {chat(user === "owner" ? "manage" : "mine")}
+            </Link>
             <button type="button" role="menuitem" className="mt-2 cursor-pointer px-3 py-2 text-sm" onClick={logout}>{account("logout")}</button>
             {failed && <p role="alert">{account("failed")}</p>}
           </> : <>

@@ -4,13 +4,17 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-export default function AccountForm({ action }: { action: "login" | "register" }) {
+export default function AccountForm({ action, next }: { next: string; action: "login" | "register" }) {
   const t = useTranslations("Account");
   const nav = useTranslations("Navbar");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const register = action === "register";
   const other = register ? "login" : "register";
+  // Never redirect to a caller-supplied URL.
+  const destination = next === "chat" ? "/ai" :
+    next === "bookings" ? "/ai/bookings" :
+    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(next) ? "/ai/bookings/" + next : "/explore/map";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,7 +26,7 @@ export default function AccountForm({ action }: { action: "login" | "register" }
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...values, action }),
       });
-      if (response.ok) return window.location.replace("/explore/map");
+      if (response.ok) return window.location.replace(destination);
       setError((await response.json()).error);
     } catch {
       setError("failed");
@@ -48,7 +52,7 @@ export default function AccountForm({ action }: { action: "login" | "register" }
         {error && <p role="alert" className="text-red-500">{t(error)}</p>}
         <button disabled={busy} className="cursor-pointer rounded-lg bg-teal-800 p-3 text-white hover:bg-teal-700 disabled:opacity-50">{nav(action)}</button>
       </form>
-      <Link href={"/" + other} className="underline underline-offset-4">{nav(other)} →</Link>
+      <Link href={"/" + other + (destination === "/explore/map" ? "" : "?next=" + next)} className="underline underline-offset-4">{nav(other)} →</Link>
     </main>
   );
 }
