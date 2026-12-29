@@ -174,12 +174,34 @@ pnpm typecheck
 pnpm --filter web exec node --test tests/travel.test.mjs tests/conversations.test.mjs
 ```
 
+## Photography
+
+Use **Explore → Photography → Upload photograph** to pick an existing map
+location, a JPEG, PNG or WebP up to 12 MiB and an optional title. Uploads
+are public on both the place page and the portfolio. On a place page the
+owner can also add existing journal photos to the portfolio or unlist
+them without deleting them. Deleting a journal photo removes it everywhere.
+
+The home page shows the three most recent portfolio selections. The original
+Iceland photos fill any remaining slots. Photo links on the home page and
+captions in the portfolio open the corresponding destination or country map.
+
 ## Knowledge posts
 
 Open `/knowledge` for the latest posts or select IT & Technology, Travel,
-Investment or Life & Society in the Knowledge menu. Posts are ordered by
+Investment, Life Tips or Society in the Knowledge menu. Posts are ordered by
 publication, 12 per page. Readers can move between articles in the same
 category. A post keeps its link when its title or category changes.
+
+Older Life & Society posts stay under Life Tips at `/knowledge/life`. To move
+one to Society, edit the category. Life Tips has Wellness and Immigration
+topics by default. As the owner, select **Add topic** on that page to create a
+new public topic, then **New post** to start writing in it.
+
+For a travel guide, open a place on the map and select **Write a guide**.
+The editor preselects Travel, Travel tips and that place. Published guides
+appear on the place page and under `/knowledge/travel?topic=tips`. You can
+also publish general travel tips without choosing a place.
 
 After signing in as `owner`, select **New post**, enter the title and text,
 and place the cursor where an image should appear. Use **Insert image** to

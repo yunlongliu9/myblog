@@ -12,7 +12,9 @@ function normalize(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
-export default function TravelMap({ places, owner }: { places: Place[]; owner: boolean }) {
+export default function TravelMap({ places, owner, initialCountry, children }: {
+  places: Place[]; owner: boolean; initialCountry: Country | null; children: React.ReactNode;
+}) {
   const countries = [...new Set(places.map(place => place.country))];
   const [adding, setAdding] = useState(false);
   const [pin, setPin] = useState<Pin>();
@@ -20,7 +22,7 @@ export default function TravelMap({ places, owner }: { places: Place[]; owner: b
   const t = useTranslations("Travel");
   const nav = useTranslations("Navbar");
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState<Country | null>(null);
+  const [active, setActive] = useState<Country | null>(initialCountry);
   const [highlight, setHighlight] = useState("");
   const filter = normalize(query.trim());
   const results = useMemo(() => places.filter(p => normalize([
@@ -78,6 +80,7 @@ export default function TravelMap({ places, owner }: { places: Place[]; owner: b
           </>}
         </aside>
       </div>
+      {children}
     </main>
   );
 }

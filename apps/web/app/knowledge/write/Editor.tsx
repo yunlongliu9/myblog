@@ -3,17 +3,23 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { articleLimits as limits, categories, type Article, type Category } from "@/lib/knowledge";
+import { articleLimits as limits, categories, type Article, type Category, type Option, type Topic } from "@/lib/knowledge";
 import { Reading, type Picture } from "../Reading";
 import s from "../knowledge.module.css";
 
 type Illustration = Picture & { source: File | number };
 
-export default function Editor({ article, initial }: { article: Article | null; initial: Category }) {
+export default function Editor({ article, initial, initialTopic, initialPlace, topics, places }: {
+  article: Article | null; initial: Category; initialTopic: string; initialPlace: string;
+  topics: Topic[]; places: Option[];
+}) {
   const t = useTranslations("Knowledge");
   const nav = useTranslations("Navbar");
   const [title, setTitle] = useState(article?.title ?? "");
   const [category, setCategory] = useState(initial);
+  const [topic, setTopic] = useState(initialTopic);
+  const [destination, setDestination] = useState(initialPlace);
+  const choices = topics.filter(item => item.category === category);
   const [paragraphs, setParagraphs] = useState(article?.paragraphs ?? [""]);
   const [images, setImages] = useState<Illustration[]>(() => article?.images.map(photo => ({
     source: photo.id, caption: photo.caption, src: "/api/photos/" + photo.id,
@@ -95,6 +101,8 @@ export default function Editor({ article, initial }: { article: Article | null; 
     }
     if (!deleting) {
       form.set("category", category);
+      form.set("topic", topic);
+      if (topic === "tips") form.set("destination", destination);
       form.set("title", title);
       for (const text of paragraphs) form.append("paragraph", text);
       for (const photo of images) {
@@ -138,7 +146,11 @@ export default function Editor({ article, initial }: { article: Article | null; 
         </article> : <>
           <div className={s.bar}>
             <select value={category} aria-label={t("category")}
-              onChange={event => setCategory(event.target.value as Category)}>
+              onChange={event => {
+                setCategory(event.target.value as Category);
+                setTopic("");
+                setDestination("");
+              }}>
               {categories.map(key => <option key={key} value={key}>{nav(key)}</option>)}
             </select>
             <button type="button" className={s.secondary} onClick={() => {
@@ -159,6 +171,20 @@ export default function Editor({ article, initial }: { article: Article | null; 
               event.target.value = "";
             }} />
           </div>
+          {choices.length > 0 && <div className={s.classify}>
+            <label>{t("topic")}
+              <select value={topic} onChange={event => setTopic(event.target.value)}>
+                <option value="">{t("general")}</option>
+                {choices.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+              </select>
+            </label>
+            {topic === "tips" && <label>{t("destination")}
+              <select value={destination} onChange={event => setDestination(event.target.value)}>
+                <option value="">{t("allPlaces")}</option>
+                {places.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+              </select>
+            </label>}
+          </div>}
           <small>{t("hint")}</small>
           <input className={s.title} placeholder={t("title")} aria-label={t("title")} maxLength={limits.title}
             value={title} onChange={event => setTitle(event.target.value)}

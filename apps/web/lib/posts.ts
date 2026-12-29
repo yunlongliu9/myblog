@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import type { Article, ArticleBody, Category } from "./knowledge";
+import type { Article, ArticleBody, Category, Classification } from "./knowledge";
 
 export function findPost(id: string): Article | null {
   if (!/^[1-9]\d{0,14}$/.test(id)) return null;
@@ -10,21 +10,27 @@ export function findPost(id: string): Article | null {
   return { ...meta, ...JSON.parse(String(content)) } as Article;
 }
 
-export function listPosts(category: Category | undefined, page: number) {
+export function listPosts(category: Category | undefined, page: number, { topic, destination }: Classification = {}) {
   const size = 12;
+  const filters = [];
+  const args = [];
+  if (category) { filters.push("category = ?"); args.push(category); }
+  if (topic) { filters.push("json_extract(content, '$.topic') = ?"); args.push(topic); }
+  if (destination) { filters.push("json_extract(content, '$.destination') = ?"); args.push(destination); }
   const rows = db().prepare(`SELECT id, category, title, published,
+    json_extract(content, '$.topic') AS topic,
     json_extract(content, '$.images[0].id') AS cover,
     (SELECT substr(value,1,220) FROM json_each(content,'$.paragraphs')
      WHERE trim(value) <> '' LIMIT 1) AS excerpt
-    FROM posts ${category ? "WHERE category = ?" : ""} ORDER BY id DESC LIMIT ? OFFSET ?`)
-    .all(...(category ? [category] : []), size + 1, (page - 1) * size);
+    FROM posts ${filters.length ? "WHERE " + filters.join(" AND ") : ""} ORDER BY id DESC LIMIT ? OFFSET ?`)
+    .all(...args, size + 1, (page - 1) * size);
   type Summary = Pick<Article, "id" | "category" | "title" | "published"> & {
-    cover: number | null; excerpt: string | null;
+    topic: string | null; cover: number | null; excerpt: string | null;
   };
   return { entries: rows.slice(0, size) as Summary[], more: rows.length > size };
 }
 
-export type Change = {
+export type Change = Classification & {
   category: Category;
   title: string;
   paragraphs: string[];
@@ -57,7 +63,8 @@ export function savePost(previous: Article | null, change: Change | null) {
           "INSERT INTO photos (slug,image) VALUES (?,?)").run(slug, source).lastInsertRowid),
         caption,
       }));
-      const body: ArticleBody = { paragraphs: change.paragraphs, images };
+      const { paragraphs, topic, destination } = change;
+      const body: ArticleBody = { paragraphs, images, topic, destination };
       sql.prepare("UPDATE posts SET category=?, title=?, content=?, revision=? WHERE id=?")
         .run(change.category, change.title, JSON.stringify(body), (previous?.revision ?? 0) + 1, id);
       for (const old of previous?.images ?? []) {

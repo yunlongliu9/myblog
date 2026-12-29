@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { currentUser } from "@/lib/session";
+import { destinations } from "@/lib/destinations";
+import { label } from "@/lib/places";
+import { topicOptions } from "@/lib/topics";
 import { findPost, adjacentPosts } from "@/lib/posts";
 import { Reading, PublicationDate, Pen } from "../../Reading";
 import s from "../../knowledge.module.css";
@@ -12,16 +15,20 @@ export default async function PostPage({ params }: PageProps<"/knowledge/post/[i
   ]);
   const post = findPost(id);
   if (!post) notFound();
+  const topic = post.topic && (await topicOptions()).find(item => item.value === post.topic);
+  const place = post.destination && destinations().find(p => p.slug === post.destination);
   const adjacent = adjacentPosts(post);
   return <main className={s.sheet}>
     <div className={s.actions}>
-      <Link href={"/knowledge/" + post.category}>← {nav(post.category)}</Link>
+      <Link href={"/knowledge/" + post.category + (topic ? "?topic=" + topic.value : "")}>← {topic ? topic.label : nav(post.category)}</Link>
       {user === "owner" &&
         <Link className={s.secondary} href={"/knowledge/write?id=" + id}><Pen />{t("edit")}</Link>}
     </div>
     <article>
       <h1>{post.title}</h1>
       <div className={s.meta}><span>Yunlong Liu</span><PublicationDate value={post.published} /></div>
+      {post.topic === "tips" && <Link className={s.mapLink} href={"/explore/map" + (place ? "/" + place.slug : "")}>
+        {nav("map")}{place && " · " + label(place, await getLocale())} →</Link>}
       <Reading title={post.title} paragraphs={post.paragraphs}
         images={post.images.map(image => ({ src: "/api/photos/" + image.id, caption: image.caption }))} />
     </article>

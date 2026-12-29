@@ -103,3 +103,20 @@
   .adjacent a {font-size:19px}
   .actions {gap:6px}
 }
+
+.topics, .addTopic, .classify {display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:18px 0}
+.topics a, .topics > button, .addTopic button {padding:8px 13px; font-size:14px; cursor:pointer; border-radius:20px}
+.topics a[aria-current], .topics a:hover, .topics > button:hover {background:var(--fill); color:var(--ink)}
+.topics > button {border:1px dashed var(--ink); color:var(--ink)}
+.addTopic {margin:0; max-width:100%}
+.addTopic span {color:var(--muted); font-size:14px}
+.classify label {color:var(--muted); font-size:14px; flex:1 1 235px; min-width:0}
+.classify select, .addTopic input {
+  display:block; max-width:100%; color:var(--foreground); font-size:15px; padding:9px 12px;
+  border:1px solid var(--line); border-radius:9px; background:var(--background);
+}
+.classify select {width:100%; margin-top:5px}
+.mapLink {display:inline-block; margin:14px 0; color:var(--ink); font-weight:500}
+.mapLink:hover {text-decoration:underline}
+.bar select {min-width:0}
+.bar button {flex-shrink:0}

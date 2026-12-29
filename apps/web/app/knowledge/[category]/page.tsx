@@ -5,5 +5,6 @@ import PostList from "../PostList";
 export default async function CategoryPage({ params, searchParams }: PageProps<"/knowledge/[category]">) {
   const { category } = await params;
   if (!isCategory(category)) notFound();
-  return <PostList category={category} page={(await searchParams).page} />;
+  const { page, topic, destination } = await searchParams;
+  return <PostList category={category} page={page} topic={topic} destination={destination} />;
 }

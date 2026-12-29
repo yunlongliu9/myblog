@@ -1,26 +1,37 @@
 import Link from "next/link";
 import Image from "next/image";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { categories, type Category } from "@/lib/knowledge";
 import { currentUser } from "@/lib/session";
+import { destinations } from "@/lib/destinations";
+import { label } from "@/lib/places";
+import { topicOptions } from "@/lib/topics";
+import AddTopic from "./AddTopic";
 import { listPosts } from "@/lib/posts";
 import { PublicationDate, Pen } from "./Reading";
 import s from "./knowledge.module.css";
 
-export default async function PostList({ category, page }: {
+export default async function PostList({ category, page, topic: requested, destination }: {
+  topic?: string | string[];
+  destination?: string | string[];
   category?: Category;
   page?: string | string[];
 }) {
   const [user, t, nav] = await Promise.all([currentUser(), getTranslations("Knowledge"), getTranslations("Navbar")]);
   const number = typeof page === "string" && /^[1-9]\d{0,6}$/.test(page) ? Number(page) : 1;
-  const { entries, more } = listPosts(category, number);
+  const topics = await topicOptions();
+  const choices = topics.filter(item => item.category === category);
+  const topic = choices.find(item => item.value === requested)?.value;
+  const place = topic === "tips" && destination ? destinations().find(p => p.slug === destination) : undefined;
+  const filter = (topic ? "&topic=" + topic : "") + (place ? "&destination=" + place.slug : "");
+  const { entries, more } = listPosts(category, number, { topic, destination: place?.slug });
   const base = category ? "/knowledge/" + category : "/knowledge";
   return (
     <main className={s.shell}>
       <div className={s.heading}>
         <h1>{nav("knowledge")}</h1>
         {user === "owner" &&
-          <Link className={s.primary} href={"/knowledge/write" + (category ? "?category=" + category : "")}>
+          <Link className={s.primary} href={"/knowledge/write" + (category ? "?category=" + category + filter : "")}>
             <Pen />{t("new")}
           </Link>}
       </div>
@@ -29,6 +40,14 @@ export default async function PostList({ category, page }: {
         {categories.map(key => <Link key={key} href={"/knowledge/" + key}
           aria-current={key === category ? "page" : undefined}>{nav(key)}</Link>)}
       </nav>
+      {choices.length > 0 && <nav className={s.topics} aria-label={t("topic")}>
+        <Link aria-current={!topic ? "page" : undefined} href={base}>{t("all")}</Link>
+        {choices.map(({ value, label }) => <Link key={value} href={base + "?topic=" + value}
+          aria-current={topic === value ? "page" : undefined}>{label}</Link>)}
+        {category === "life" && user === "owner" && <AddTopic />}
+        {category === "travel" && <Link className="ml-auto" href={"/explore/map" + (place ? "/" + place.slug : "")}>
+          {place ? label(place, await getLocale()) : nav("map")} →</Link>}
+      </nav>}
       {!entries.length && <div className={s.empty}>
         <svg width="66" height="52" viewBox="0 0 66 52" fill="none" stroke="currentColor"
           strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -41,7 +60,11 @@ export default async function PostList({ category, page }: {
         <article key={entry.id}>
           <Link className={s.row} href={"/knowledge/post/" + entry.id} prefetch={false}>
             <div>
-              <div className={s.meta}><span>{nav(entry.category)}</span><PublicationDate value={entry.published} /></div>
+              <div className={s.meta}>
+                <span>{[nav(entry.category), topics.find(item => item.value === entry.topic)?.label]
+                  .filter(Boolean).join(" · ")}</span>
+                <PublicationDate value={entry.published} />
+              </div>
               <h2>{entry.title}</h2>
               {entry.excerpt && <p>{entry.excerpt}</p>}
             </div>
@@ -50,8 +73,8 @@ export default async function PostList({ category, page }: {
         </article>
       ))}
       <div className={s.paging}>
-        {number > 1 && <Link href={base + "?page=" + (number - 1)}>← {t("newer")}</Link>}
-        {more && <Link className="ml-auto" href={base + "?page=" + (number + 1)}>{t("older")} →</Link>}
+        {number > 1 && <Link href={base + "?page=" + (number - 1) + filter}>← {t("newer")}</Link>}
+        {more && <Link className="ml-auto" href={base + "?page=" + (number + 1) + filter}>{t("older")} →</Link>}
       </div>
     </main>
   );

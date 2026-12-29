@@ -1,6 +1,8 @@
 import { currentUser, sameOrigin } from "@/lib/session";
 import { isCategory, articleLimits as limits } from "@/lib/knowledge";
 import { findPost, savePost, type Change } from "@/lib/posts";
+import { validTopic } from "@/lib/topics";
+import { destinations } from "@/lib/destinations";
 import { maxSize, preparePhoto } from "@/lib/photos";
 
 const fail = (status = 400) => new Response(null, { status });
@@ -32,6 +34,17 @@ export async function POST(request: Request) {
       paragraphs.join("").length > limits.text || (!images.length && !paragraphs.join("").trim())) return fail();
 
   const change: Change = { category, title: title.trim(), paragraphs, images: [] };
+  const topic = form.get("topic") ?? "";
+  const destination = form.get("destination") ?? "";
+  if (typeof topic !== "string" || typeof destination !== "string") return fail();
+  if (topic) {
+    if (!validTopic(category, topic)) return fail();
+    change.topic = topic;
+  }
+  if (destination) {
+    if (topic !== "tips" || !destinations().some(place => place.slug === destination)) return fail();
+    change.destination = destination;
+  }
   let size = 0;
   for (const [index, item] of images.entries()) {
     const caption = captions[index];

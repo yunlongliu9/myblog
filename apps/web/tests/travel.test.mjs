@@ -140,9 +140,14 @@ test("public reading, reserved owner, journal writes, session revocation and per
     assert.match(page, /[\/]api[\/]photos[\/]\d+/);
   });
 
+  const read = async route => {
+    const response = await fetch(base + route);
+    assert.equal(response.status, 200);
+    return response.text();
+  };
+
   await t.test("Knowledge posts enforce ownership, preserve order and clean up images", async () => {
     const submit = (data, cookie = owner) => post("/api/posts", data, cookie);
-    const read = async path => (await fetch(base + path)).text();
     const form = new FormData();
     form.set("action", "create");
     form.set("title", "A test entry");
@@ -188,11 +193,104 @@ test("public reading, reserved owner, journal writes, session revocation and per
     assert.doesNotMatch(await read("/knowledge"), /A test entry/);
   });
 
+  await t.test("owner topics, standalone Society and destination-specific travel guides", async () => {
+    const endpoint = "/api/life-topics";
+    const topic = { name: "  Outdoors " };
+    assert.equal((await post(endpoint, topic)).status, 403);
+    assert.equal((await post(endpoint, topic, reader)).status, 403);
+    assert.equal((await post(endpoint, topic, owner, "https://example.org")).status, 403);
+    for (const name of ["", "a".repeat(41), "a\nb"]) {
+      assert.equal((await post(endpoint, { name }, owner)).status, 400);
+    }
+    const result = await post(endpoint, topic, owner);
+    assert.equal(result.status, 201);
+    const { value } = await result.json();
+    for (const name of ["outdoors", "养生", "Einwanderung"]) {
+      assert.equal((await post(endpoint, { name }, owner)).status, 409);
+    }
+    const form = new FormData();
+    form.set("action", "create");
+    form.set("paragraph", "A paragraph");
+    form.set("title", "An outdoor walk");
+    form.set("category", "life");
+    const submit = () => post("/api/posts", form, owner);
+    form.set("topic", "custom-8888");
+    assert.equal((await submit()).status, 400);
+    form.set("topic", value);
+    assert.equal((await submit()).status, 201);
+    form.set("category", "society");
+    assert.equal((await submit()).status, 400);
+    form.delete("topic");
+    form.set("title", "Society article");
+    assert.equal((await submit()).status, 201);
+    form.set("category", "travel");
+    form.set("title", "Exploring Berlin");
+    form.set("destination", "berlin");
+    assert.equal((await submit()).status, 400);
+    form.set("topic", "tips");
+    form.set("destination", "unknown");
+    assert.equal((await submit()).status, 400);
+    form.set("destination", "berlin");
+    const guide = await submit();
+    assert.equal(guide.status, 201);
+    const { id } = await guide.json();
+    await start(secret);
+    const life = await read("/knowledge/life?topic=" + value);
+    assert.match(life, /Outdoors/);
+    assert.match(life, /An outdoor walk/);
+    assert.doesNotMatch(life, /Society article/);
+    assert.doesNotMatch(await read("/knowledge/life?topic=wellness"), /An outdoor walk/);
+    assert.match(await read("/knowledge/society"), /Society article/);
+    assert.match(await read("/explore/map"), /Exploring Berlin/);
+    assert.match(await read("/explore/map/berlin"), /Exploring Berlin/);
+    assert.match(await read("/knowledge/travel?topic=tips"), /Exploring Berlin/);
+    assert.doesNotMatch(await read("/knowledge/travel?topic=tips&destination=vik"), /Exploring Berlin/);
+    assert.doesNotMatch(await read("/explore/map/vik"), /Exploring Berlin/);
+    assert.match(await read("/knowledge/post/" + id), /href="\/explore\/map\/berlin"/);
+    form.set("action", "update");
+    form.set("id", String(id));
+    form.set("revision", "1");
+    form.set("destination", "vik");
+    assert.equal((await submit()).status, 200);
+    assert.doesNotMatch(await read("/explore/map/berlin"), /Exploring Berlin/);
+    assert.match(await read("/explore/map/vik"), /Exploring Berlin/);
+  });
+
+  await t.test("portfolio is opt-in, place-bound and keeps the original when unlisted", async () => {
+    const gallery = "/explore/photography";
+    assert.doesNotMatch(await read(gallery), /\/api\/photos\/1"/);
+    const feature = new FormData();
+    feature.set("feature", "1");
+    feature.set("caption", "View across Berlin");
+    assert.equal((await post(path, feature, reader)).status, 403);
+    assert.equal((await post("/api/travel/vik", feature, owner)).status, 400);
+    assert.equal((await post(path, feature, owner)).status, 204);
+    await start(secret);
+    assert.match(await read("/"), /View across Berlin/);
+    assert.match(await read(gallery), /View across Berlin/);
+    feature.set("hide", "1");
+    assert.equal((await post(path, feature, owner)).status, 204);
+    assert.doesNotMatch(await read("/"), /View across Berlin/);
+    assert.equal((await fetch(base + "/api/photos/1")).status, 200);
+    feature.delete("hide");
+    assert.equal((await post(path, feature, owner)).status, 204);
+    upload.set("feature", "new");
+    for (let n = 1; n <= 3; n++) {
+      upload.set("caption", "Gallery item " + n);
+      assert.equal((await post("/api/travel/vik", upload, owner)).status, 204);
+    }
+    const home = await read("/");
+    assert.doesNotMatch(home, /View across Berlin/);
+    assert.match(home, /Gallery item 3.*Gallery item 2.*Gallery item 1/s);
+    assert.match(await read(gallery), /View across Berlin/);
+  });
+
   const remove = new FormData();
   remove.set("remove", "1");
   assert.equal((await post(path, remove, reader)).status, 403);
   assert.equal((await post(path, remove, owner)).status, 204);
   assert.equal((await fetch(base + "/api/photos/1")).status, 404);
+  assert.doesNotMatch(await read("/explore/photography"), /View across Berlin/);
   assert.equal((await post("/api/account", { action: "logout" }, owner)).status, 204);
   assert.equal((await post(path, note, owner)).status, 403);
   const beforeRotation = session(await account("login", "owner", secret));

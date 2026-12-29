@@ -7,6 +7,8 @@ import { db } from "@/lib/db";
 import { destinations } from "@/lib/destinations";
 import { label, coordinates, countryName, type Place } from "@/lib/places";
 import Atlas from "@/components/travel/Atlas";
+import Guides from "@/components/travel/Guides";
+import PortfolioForm from "@/components/travel/PortfolioForm";
 import Editor from "@/components/travel/Editor";
 import styles from "@/components/travel/travel.module.css";
 
@@ -19,7 +21,9 @@ export default async function Page({ params }: PageProps<"/explore/map/[slug]">)
   const descriptions = await getTranslations("Places");
   const name = label(place, locale);
   const note = String(db().prepare("SELECT body FROM notes WHERE slug = ?").get(slug)?.body ?? "");
-  const photos = db().prepare("SELECT id FROM photos WHERE slug = ? ORDER BY id").all(slug).map(row => Number(row.id));
+  const photos = db().prepare(`SELECT photos.id, portfolio.caption FROM photos
+    LEFT JOIN portfolio ON photos.id = portfolio.photo_id WHERE slug = ? ORDER BY photos.id`).all(slug)
+    .map(row => ({ id: Number(row.id), caption: row.caption === null ? null : String(row.caption) }));
   const distance = (p: Place) => Math.hypot(place.lat - p.lat,
     (place.lng - p.lng) * Math.cos(place.lat * Math.PI / 180));
   const nearby = places.filter(p => p !== place).sort((a,b) => distance(a) - distance(b)).slice(0,3);
@@ -33,13 +37,15 @@ export default async function Page({ params }: PageProps<"/explore/map/[slug]">)
         <p className={styles.coords}>{name !== place.local && <>{place.local} · </>}{coordinates(place)}</p>
         {(note || descriptions.has(slug)) && <p className={styles.story}>{note || descriptions(slug)}</p>}
         {place.photo && <Image src={place.photo} width={1100} height={780} alt={t("photo", { place: name })} className="mt-8 h-auto w-full rounded-xl" />}
-        {photos.map((id, index) => <figure key={id} className="mt-7">
+        {photos.map(({ id, caption }, index) => <figure key={id} className="mt-7">
           <a href={"/api/photos/" + id}>
             <Image unoptimized width={1200} height={800} className="h-auto w-full rounded-xl"
               src={"/api/photos/" + id} alt={t("photo", { place: name }) + " #" + (index+1)} />
           </a>
+          {caption && <figcaption className="mt-2 text-sm">{caption}</figcaption>}
+          {user === "owner" && <PortfolioForm photo={{ id, slug, caption }} />}
         </figure>)}
-        {user === "owner" && <Editor note={note} photos={photos} slug={slug} />}
+        {user === "owner" && <Editor note={note} photos={photos.map(photo => photo.id)} slug={slug} />}
       </div>
       <aside>
         <Atlas points={[place]} detail />
@@ -48,5 +54,6 @@ export default async function Page({ params }: PageProps<"/explore/map/[slug]">)
         {nearby.map(p => <Link className={styles.stop} key={p.slug} href={"/explore/map/" + p.slug}>{label(p,locale)} <span>→</span></Link>)}
       </aside>
     </article>
+    <Guides owner={user === "owner"} slug={slug} />
   </main>;
 }

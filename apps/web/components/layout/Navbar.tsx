@@ -24,6 +24,7 @@ export default async function Navbar() {
 
   const exploreItems = [
     { label: t("map"), href: "/explore/map" },
+    { label: t("photography"), href: "/explore/photography" },
     { label: t("projects"), href: "/explore/projects" },
   ];
 

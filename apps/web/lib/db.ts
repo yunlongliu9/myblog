@@ -22,6 +22,9 @@ export function db() {
     CREATE TABLE IF NOT EXISTS attempts (
       bucket TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS life_topics (
+      id INTEGER PRIMARY KEY, name TEXT NOT NULL, normalized TEXT NOT NULL UNIQUE
+    );
     CREATE TABLE IF NOT EXISTS posts (
       id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL, title TEXT NOT NULL,
       published INTEGER NOT NULL, revision INTEGER NOT NULL DEFAULT 1, content TEXT NOT NULL
@@ -36,6 +39,11 @@ export function db() {
     );
     CREATE TABLE IF NOT EXISTS photos (
       id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, image BLOB NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS portfolio (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      photo_id INTEGER NOT NULL UNIQUE REFERENCES photos(id) ON DELETE CASCADE,
+      caption TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS photo_places ON photos(slug);
   `);
