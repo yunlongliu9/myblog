@@ -30,6 +30,13 @@ export function db() {
       published INTEGER NOT NULL, revision INTEGER NOT NULL DEFAULT 1, content TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS posts_category ON posts(category, id);
+    CREATE TABLE IF NOT EXISTS notebook (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL CHECK(kind IN ('score','swim','tip')),
+      day TEXT NOT NULL, title TEXT NOT NULL, tag TEXT NOT NULL, body TEXT NOT NULL,
+      meters INTEGER, minutes INTEGER, visible INTEGER NOT NULL DEFAULT 0,
+      format TEXT, attachment BLOB, revision INTEGER NOT NULL DEFAULT 1
+    );
+    CREATE INDEX IF NOT EXISTS notebook_by_kind ON notebook(kind, day DESC, id DESC);
     CREATE TABLE IF NOT EXISTS destinations (
       slug TEXT PRIMARY KEY, name TEXT NOT NULL, country TEXT NOT NULL,
       lat REAL NOT NULL, lng REAL NOT NULL, UNIQUE(lat, lng)

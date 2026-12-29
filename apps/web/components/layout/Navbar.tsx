@@ -10,7 +10,9 @@ import ThemeSwitcher from "./ThemeSwitcher";
 import AccountButton from "./AccountButton";
 
 export default async function Navbar() {
-  const [t, knowledge] = await Promise.all([getTranslations("Navbar"), getTranslations("Knowledge")]);
+  const [t, knowledge, home] = await Promise.all([
+    getTranslations("Navbar"), getTranslations("Knowledge"), getTranslations("Home"),
+  ]);
 
   const navItems = [
     { label: t("ai"), href: "/ai" },
@@ -25,6 +27,8 @@ export default async function Navbar() {
   const exploreItems = [
     { label: t("map"), href: "/explore/map" },
     { label: t("photography"), href: "/explore/photography" },
+    { label: home("harmonica"), href: "/explore/harmonica" },
+    { label: home("swimming"), href: "/explore/swimming" },
     { label: t("projects"), href: "/explore/projects" },
   ];
 

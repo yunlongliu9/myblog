@@ -146,6 +146,83 @@ test("public reading, reserved owner, journal writes, session revocation and per
     return response.text();
   };
 
+  await t.test("scores and original files stay private until shared by the owner", async () => {
+    const path = "/api/notebook";
+    const page = "/explore/harmonica";
+    const form = new FormData();
+    for (const [k,v] of Object.entries({ action:"create", kind:"score", day:"2026-12-29", title:"Winter practice" })) {
+      form.set(k, v);
+    }
+    assert.equal((await post(path, form)).status, 403);
+    assert.equal((await post(path, form, reader)).status, 403);
+    assert.equal((await post(path, form, owner, "https://example.org")).status, 403);
+    assert.equal((await post(path, form, owner)).status, 400);
+    form.set("file", new Blob(["not a score"], { type:"application/pdf" }), "score.pdf");
+    assert.equal((await post(path, form, owner)).status, 415);
+    form.set("file", new Blob([image]), "score.png");
+    const result = await post(path, form, owner);
+    assert.equal(result.status, 201);
+    const { id } = await result.json();
+    await start(secret);
+    const url = base + path + "/" + id;
+    const own = { headers: { cookie: owner } };
+    assert.doesNotMatch(await read(page), /Winter practice/);
+    assert.match(await (await fetch(base + page, own)).text(), /Winter practice/);
+    assert.equal((await fetch(url)).status, 404);
+    assert.equal((await fetch(url + "?download", { headers: { cookie: reader } })).status, 404);
+    assert.deepEqual(Buffer.from(await (await fetch(url, own)).arrayBuffer()), image);
+    form.delete("file");
+    form.set("revision", "1");
+    form.set("id", String(id));
+    form.set("action", "update");
+    form.set("visible", "1");
+    assert.equal((await post(path, form, owner)).status, 204);
+    assert.equal((await post(path, form, owner)).status, 409);
+    assert.match(await read(page), /Winter practice/);
+    const download = await fetch(url + "?download=1");
+    assert.match(download.headers.get("content-disposition"), /^attachment/);
+    assert.deepEqual(Buffer.from(await download.arrayBuffer()), image);
+    form.set("revision", "2");
+    form.set("file", new Blob(["%PDF-1.7\n%%EOF"]), "sheet.pdf");
+    assert.equal((await post(path, form, owner)).status, 204);
+    assert.equal((await fetch(url)).headers.get("content-type"), "application/pdf");
+    form.set("revision", "3");
+    form.set("action", "delete");
+    assert.equal((await post(path, form, reader)).status, 403);
+    assert.equal((await post(path, form, owner)).status, 204);
+    assert.equal((await fetch(url, own)).status, 404);
+  });
+
+  await t.test("swims and technique notes are separate, searchable and validated", async () => {
+    const path = "/api/notebook";
+    const page = "/explore/swimming";
+    const form = new FormData();
+    for (const [k,v] of Object.entries({ action:"create", kind:"swim", day:"2026-02-29", title:"Winter laps",
+        meters:"2000", minutes:"60", visible:"1" })) form.set(k, v);
+    assert.equal((await post(path, form, owner)).status, 400);
+    form.set("day", "2026-12-29");
+    form.set("meters", "-5");
+    assert.equal((await post(path, form, owner)).status, 400);
+    form.set("meters", "2000");
+    assert.equal((await post(path, form, owner)).status, 201);
+    form.set("kind", "tip");
+    form.set("title", "Streamline drill");
+    form.set("body", "Glide after the turn");
+    assert.equal((await post(path, form, owner)).status, 400);
+    form.delete("meters");
+    form.delete("minutes");
+    assert.equal((await post(path, form, owner)).status, 201);
+    const log = await read(page);
+    assert.match(log, /Winter laps/);
+    assert.match(log, /3:00 \/ 100 m/);
+    assert.doesNotMatch(log, /Streamline drill/);
+    const tips = await read(page + "?tab=tips&q=glide");
+    assert.match(tips, /Streamline drill/);
+    assert.doesNotMatch(tips, /Winter laps/);
+    assert.doesNotMatch(await read(page + "?tab=tips&q=other"), /Streamline drill/);
+    assert.doesNotMatch(await read("/explore/harmonica"), /Winter laps|Streamline drill/);
+  });
+
   await t.test("Knowledge posts enforce ownership, preserve order and clean up images", async () => {
     const submit = (data, cookie = owner) => post("/api/posts", data, cookie);
     const form = new FormData();
