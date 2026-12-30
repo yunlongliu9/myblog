@@ -55,6 +55,41 @@ docker compose up -d --build --no-deps morgenbrief
 docker compose restart nginx
 ```
 
+### Venture Radar at /news/venture
+
+Open **VC 雷达** from the News header. The German view is the default.
+DE, CN and EN switch the whole issue in place. The archive selector includes a
+permanent retrospective with links to the original investor and company pages.
+YC labels such as F26 and W25 identify cohorts, not publication dates.
+
+The evening job prepares the radar independently of the two reading lessons.
+The service fetches `content/morgenbrief/venture.json` from main via
+`VENTURE_FEED_URL` and applies the same 18:00 Europe/Berlin release rule.
+The public GitHub file can contain drafts before the website releases them.
+The reader polls while visible and retains the loaded issue on a failed request.
+The server keeps the last valid response in memory. On a cold start without
+a valid feed, the retrospective remains available.
+
+Use the same one-time Morgenbrief rebuild above. Existing Nginx routing covers
+both `/news/venture` and `/news/api/venture`. Subsequent data updates require
+no rebuild. For local tests run `npm ci` and `npm test` in `apps/morgenbrief`.
+Run `npm start` there to preview the retrospective without a remote feed.
+
+#### Daily radar data
+
+- Keep a JSON array with up to 14 distinct issue dates, newest first, below 512 KiB.
+  An empty array is the initial state. Each issue has a Berlin `date` (YYYY-MM-DD)
+  and one to three `signals`. See `apps/morgenbrief/src/shared/venture.ts`
+  and the examples in `apps/morgenbrief/src/backend/venture-review.ts`.
+- Group articles by technical question. Report what the sources actually claim,
+  give a separate interpretation and suggest a measurable engineering check.
+  Each signal needs the same five fields in DE, CN and EN, plus two to six
+  original HTTPS sources across at least two domains. Give the date or cohort
+  in `period`. Do not reuse a URL within one issue.
+- Skip unverified or repetitive items. Keep the existing data on an empty day
+  or a write conflict. The validator is `parseVentureFeed` in
+  `apps/morgenbrief/src/backend/venture.ts`.
+
 ## Franken Job Radar at /services
 
 The Services page links to the radar at `/services/franken-job-radar/`. Nginx proxies that route, including its assets and search API, to the Python service on the Compose network. The service publishes a snapshot in the `franken-job-radar-data` volume every Friday at 05:00 Europe/Berlin, or after it starts if that update was missed. Visitors read the snapshot and cannot start a crawl.

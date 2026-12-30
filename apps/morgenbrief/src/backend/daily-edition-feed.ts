@@ -84,18 +84,19 @@ export function isReleased(date: string, instant: Date): boolean {
   return date < today || (date === today && Number(hour) >= 18);
 }
 
-export class DailyEditionFeed {
-  private editions: readonly Edition[] = [];
+export class ScheduledFeed<T extends { readonly date: string }> {
+  private editions: readonly T[] = [];
   private checkAfter = 0;
   private pending?: Promise<void>;
 
   constructor(
     private readonly url: string,
+    private readonly parse: (value: unknown) => readonly T[],
     private readonly now = () => new Date(),
     private readonly request = fetch
   ) {}
 
-  async released(): Promise<readonly Edition[]> {
+  async released(): Promise<readonly T[]> {
     if (this.now().getTime() >= this.checkAfter) {
       this.pending ??= this.refresh().finally(() => {
         this.checkAfter = this.now().getTime() + 30_000;
@@ -121,15 +122,26 @@ export class DailyEditionFeed {
         bytes += value.byteLength;
         if (bytes > limit) {
           await reader.cancel();
-          throw new Error("Daily edition feed exceeds its size limit");
+          throw new Error("Scheduled feed exceeds its size limit");
         }
         json += decoder.decode(value, { stream: true });
       }
-      const next = parseDailyFeed(JSON.parse(json + decoder.decode()));
-      const latest = (editions: readonly Edition[]) => editions.map(edition => edition.date).sort().at(-1) ?? "";
-      if (latest(next) >= latest(this.editions)) this.editions = next;
+      const next = this.parse(JSON.parse(json + decoder.decode()));
+      const now = this.now();
+      const latest = (items: readonly T[], releasedOnly: boolean) => items
+        .filter(item => !releasedOnly || isReleased(item.date, now))
+        .map(item => item.date).sort().at(-1) ?? "";
+      // A scheduled issue must not displace the last readable one before 18:00.
+      if (latest(next, false) >= latest(this.editions, false) &&
+          latest(next, true) >= latest(this.editions, true)) this.editions = next;
     } catch (error) {
-      console.warn("Daily edition feed refresh failed:", error instanceof Error ? error.message : "Unknown error");
+      console.warn("Scheduled feed refresh failed:", error instanceof Error ? error.message : "Unknown error");
     }
+  }
+}
+
+export class DailyEditionFeed extends ScheduledFeed<Edition> {
+  constructor(url: string, now = () => new Date(), request = fetch) {
+    super(url, parseDailyFeed, now, request);
   }
 }
