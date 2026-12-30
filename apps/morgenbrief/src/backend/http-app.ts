@@ -1,9 +1,11 @@
+import { handleVentureRequest } from "./venture.js";
 import { handleEditionRequest } from "./app.js";
 import { getWebAsset } from "./web-assets.js";
 import type { AssetFile } from "./web-assets.js";
 
 export function createHttpApp(loadAsset: (file: AssetFile) => Promise<BodyInit>) {
   return async (method: string, url: URL): Promise<Response> => {
+    if (url.pathname === "/api/venture") return handleVentureRequest(method);
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return handleEditionRequest(method, url);
     }

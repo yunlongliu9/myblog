@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Venture Radar · Morgenbrief</title>
+  <meta name="description" content="Was a16z, YC und Sequoia über neue Technologien berichten, mit Originalquellen und technischen Prüfideen.">
+  <link rel="stylesheet" href="/news/venture.css">
+  <script type="module" src="/news/venture.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/news"><span aria-hidden="true">←</span> Morgenbrief</a>
+      <div id="languages" role="group" aria-label="Sprache">
+        <button lang="de" aria-pressed="true" title="Deutsch">DE</button>
+        <button lang="zh-CN" aria-pressed="false" title="简体中文">CN</button>
+        <button lang="en" aria-pressed="false" title="English">EN</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro">
+      <div>
+        <div class="label">a16z <i> / </i> Y Combinator <i> / </i> Sequoia <i> + </i></div>
+        <h1>Venture <em>Radar</em></h1>
+        <p id="subtitle"></p>
+      </div>
+      <svg viewBox="0 0 300 200" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="scan" x1="0" x2="1" y1="0" y2="1">
+            <stop stop-color="#f8f6f0" stop-opacity="0"/>
+            <stop offset="1" stop-color="#bd4127" stop-opacity=".38"/>
+          </linearGradient>
+        </defs>
+        <g transform="translate(150 100)">
+          <g stroke="#c7c0af" stroke-width=".8">
+            <circle r="93"/><circle r="67"/><circle r="41"/><circle r="15"/>
+            <path d="M-112 0H112M0-100V100M-66 66L66-66M-66-66L66 66" stroke-dasharray="3 4"/>
+          </g>
+          <path d="M0 0L-23-90A93 93 0 0 1 80-47Z" fill="url(#scan)"/>
+          <path d="M0 0L94-55" stroke="#ab3725" stroke-width="1.5"/>
+          <g fill="#a43423">
+            <circle r="4"/><circle cx="58" cy="-34" r="5"/><circle cx="-28" cy="-30" r="4"/>
+            <circle cx="-62" cy="24" r="3"/><circle cx="36" cy="20" r="3"/>
+          </g>
+          <circle cx="58" cy="-34" r="10" stroke="#a43423" opacity=".55"/>
+        </g>
+      </svg>
+    </section>
+    <div class="toolbar">
+      <label id="editionLabel" for="edition">Ausgabe</label>
+      <select id="edition" disabled></select>
+      <span id="schedule"></span>
+    </div>
+    <p id="status" role="status">Laden …</p>
+    <button id="retry" hidden>Erneut versuchen</button>
+    <div id="signals"></div>
+  </main>
+  <footer class="wrap"><a href="/news">← Morgenbrief</a><a href="/">yunlongliu.tech</a></footer>
+</body>
+</html>
