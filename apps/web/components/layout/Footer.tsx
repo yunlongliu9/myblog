@@ -3,12 +3,13 @@ import Container from "@/components/ui/Container";
 import { getTranslations } from "next-intl/server";
 
 export default async function Footer() {
-  const t = await getTranslations("Footer");
+  const [t, nav] = await Promise.all([getTranslations("Footer"), getTranslations("Navbar")]);
 
   const links = [
     { label: t("home"), href: "/" },
     { label: t("projects"), href: "/explore/projects" },
-    { label: t("travel"), href: "/knowledge/travel" },
+    { label: t("travel"), href: "/explore/map" },
+    { label: nav("ai"), href: "/ai" },
     { label: t("services"), href: "/services" },
   ];
 
@@ -19,7 +20,7 @@ export default async function Footer() {
 
           <div>
             <h2 className="text-xl font-semibold">
-              Yunlong's Blog
+              Yunlong&apos;s Blog
             </h2>
 
             <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
@@ -35,6 +36,7 @@ export default async function Footer() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false}
                   className="text-sm text-zinc-600 hover:text-blue-500 dark:text-zinc-400"
                 >
                   {item.label}
@@ -48,7 +50,7 @@ export default async function Footer() {
 
             <div className="mt-4 flex flex-col gap-3">
               <a
-                href="https://github.com"
+                href="https://github.com/yunlongliu9"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-sm text-zinc-600 hover:text-blue-500 dark:text-zinc-400"
