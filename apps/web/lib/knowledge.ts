@@ -6,7 +6,7 @@ export function isCategory(value: unknown): value is Category {
 }
 
 export type Option = { value: string; label: string };
-export type Topic = Option & { category: "life" | "travel" };
+export type Topic = Option & { category: Category };
 export type Classification = { topic?: string; destination?: string };
 
 export const backdropOpacity = { min: 8, initial: 18, max: 28 };

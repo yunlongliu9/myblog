@@ -40,11 +40,11 @@ export default async function PostList({ category, page, topic: requested, desti
         {categories.map(key => <Link key={key} href={"/knowledge/" + key}
           aria-current={key === category ? "page" : undefined}>{nav(key)}</Link>)}
       </nav>
-      {choices.length > 0 && <nav className={s.topics} aria-label={t("topic")}>
+      {category && (user === "owner" || choices.length > 0) && <nav className={s.topics} aria-label={t("topic")}>
         <Link aria-current={!topic ? "page" : undefined} href={base}>{t("all")}</Link>
         {choices.map(({ value, label }) => <Link key={value} href={base + "?topic=" + value}
           aria-current={topic === value ? "page" : undefined}>{label}</Link>)}
-        {category === "life" && user === "owner" && <AddTopic />}
+        {user === "owner" && <AddTopic key={category} category={category} />}
         {category === "travel" && <Link className="ml-auto" href={"/explore/map" + (place ? "/" + place.slug : "")}>
           {place ? label(place, await getLocale()) : nav("map")} →</Link>}
       </nav>}
@@ -61,7 +61,7 @@ export default async function PostList({ category, page, topic: requested, desti
           <Link className={s.row} href={"/knowledge/post/" + entry.id} prefetch={false}>
             <div>
               <div className={s.meta}>
-                <span>{[nav(entry.category), topics.find(item => item.value === entry.topic)?.label]
+                <span>{[nav(entry.category), topics.find(item => item.category === entry.category && item.value === entry.topic)?.label]
                   .filter(Boolean).join(" · ")}</span>
                 <PublicationDate value={entry.published} />
               </div>

@@ -22,8 +22,9 @@ export function db() {
     CREATE TABLE IF NOT EXISTS attempts (
       bucket TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS life_topics (
-      id INTEGER PRIMARY KEY, name TEXT NOT NULL, normalized TEXT NOT NULL UNIQUE
+    CREATE TABLE IF NOT EXISTS knowledge_topics (
+      id INTEGER PRIMARY KEY, category TEXT NOT NULL, name TEXT NOT NULL,
+      normalized TEXT NOT NULL, UNIQUE(category, normalized)
     );
     CREATE TABLE IF NOT EXISTS posts (
       id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL, title TEXT NOT NULL,
@@ -54,6 +55,13 @@ export function db() {
     );
     CREATE INDEX IF NOT EXISTS photo_places ON photos(slug);
   `);
+  // Old posts and bookmarks refer to custom-<id>. Copy those IDs once, leaving
+  // the original table intact so a rollback can still read Life Tips.
+  if (sql.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='life_topics'").get()) {
+    sql.exec(`INSERT INTO knowledge_topics(id, category, name, normalized)
+      SELECT id, 'life', name, normalized FROM life_topics
+      WHERE NOT EXISTS (SELECT 1 FROM knowledge_topics)`);
+  }
   connection = sql;
   return sql;
 }

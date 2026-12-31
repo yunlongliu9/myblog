@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:net";
 import { once } from "node:events";
 import { setTimeout as wait } from "node:timers/promises";
@@ -13,6 +14,11 @@ import sharp from "sharp";
 
 test("public reading, reserved owner, journal writes, session revocation and persistence", async t => {
   const dir = await mkdtemp(join(tmpdir(), "travel-test-"));
+  // Two nonconsecutive IDs from a deployment before category-specific topics.
+  const legacy = new DatabaseSync(join(dir, "blog.sqlite"));
+  legacy.exec(`CREATE TABLE life_topics(id INTEGER PRIMARY KEY, name TEXT NOT NULL, normalized TEXT NOT NULL UNIQUE);
+    INSERT INTO life_topics VALUES (3,'Cooking','cooking'),(17,'Housing','housing')`);
+  legacy.close();
   const secret = randomUUID().slice(0, 10);
   const host = "127.0.0.1";
   let server, base;
@@ -397,6 +403,55 @@ test("public reading, reserved owner, journal writes, session revocation and per
     assert.equal((await submit()).status, 200);
     assert.doesNotMatch(await read("/explore/map/berlin"), /Exploring Berlin/);
     assert.match(await read("/explore/map/vik"), /Exploring Berlin/);
+  });
+
+  await t.test("category topics preserve old Life Tips links and isolate labels, filters and posts", async () => {
+    const life = await read("/knowledge/life");
+    assert.match(life, /href="\/knowledge\/life\?topic=custom-3"/);
+    assert.match(life, /href="\/knowledge\/life\?topic=custom-17"/);
+    const create = (category, name) => post("/api/topics/" + category, { name }, owner);
+    assert.equal((await create("life", "Housing")).status, 409);
+    assert.equal((await create("all", "Other")).status, 404);
+    assert.equal((await create("it", "  ")).status, 400);
+    assert.equal((await post("/api/topics/it", { name: "Other" }, reader)).status, 403);
+    assert.equal((await post("/api/topics/it", { name: "Other" }, owner, "https://example.org")).status, 403);
+    for (const name of ["旅行攻略", "Reisetipps", "Travel tips"]) {
+      assert.equal((await create("travel", name)).status, 409);
+    }
+
+    const ids = new Set();
+    for (const category of ["it", "travel", "investment", "society", "life"]) {
+      const basePath = "/knowledge/" + category;
+      const page = await (await fetch(base + basePath, { headers: { cookie: owner } })).text();
+      assert.match(page, /＋ (?:<!-- -->)?Add topic/);
+      assert.doesNotMatch(await read(basePath), /＋ (?:<!-- -->)?Add topic/);
+      assert.equal((await create(category, "Alle Beiträge")).status, 409);
+      const result = await create(category, "  Field   Notes ");
+      assert.equal(result.status, 201);
+      const { value } = await result.json();
+      assert.equal((await create(category, "field notes")).status, 409);
+      assert.ok(!ids.has(value));
+      ids.add(value);
+      const form = new FormData();
+      form.set("action", "create");
+      form.set("title", "Test article for " + category);
+      form.set("paragraph", "Category-specific content");
+      form.set("category", category);
+      form.set("topic", value);
+      const saved = await post("/api/posts", form, owner);
+      assert.equal(saved.status, 201);
+      const article = await read("/knowledge/post/" + (await saved.json()).id);
+      assert.ok(article.includes('href="' + basePath + '?topic=' + value + '"'));
+      form.set("category", category === "it" ? "travel" : "it");
+      assert.equal((await post("/api/posts", form, owner)).status, 400);
+      const filtered = await read(basePath + "?topic=" + value);
+      assert.ok(filtered.includes("Test article for " + category));
+      assert.doesNotMatch(filtered, /Exploring Berlin|Society article|An outdoor walk/);
+      if (category !== "life") assert.doesNotMatch(filtered, /custom-17"/);
+    }
+    await start(secret);
+    assert.match(await read("/knowledge/it"), /Field Notes/);
+    assert.doesNotMatch(await read("/knowledge/life?topic=custom-17"), /Test article for life/);
   });
 
   await t.test("place pages show at most two photos including the built-in cover", async () => {

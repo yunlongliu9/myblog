@@ -3,9 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import type { Category } from "@/lib/knowledge";
 import s from "./knowledge.module.css";
 
-export default function AddTopic() {
+export default function AddTopic({ category }: { category: Category }) {
   const router = useRouter();
   const t = useTranslations("Knowledge");
   const [open, setOpen] = useState(false);
@@ -16,11 +17,11 @@ export default function AddTopic() {
     const name = new FormData(event.currentTarget).get("name");
     setStatus("busy");
     try {
-      const result = await fetch("/api/life-topics", {
+      const result = await fetch("/api/topics/" + category, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }),
       });
       if (!result.ok) return setStatus(result.status === 409 ? "duplicate" : "topicError");
-      router.push("/knowledge/life?topic=" + (await result.json()).value);
+      router.push("/knowledge/" + category + "?topic=" + (await result.json()).value);
       setStatus("");
       setOpen(false);
     } catch {

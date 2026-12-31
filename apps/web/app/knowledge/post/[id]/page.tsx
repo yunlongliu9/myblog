@@ -15,7 +15,8 @@ export default async function PostPage({ params }: PageProps<"/knowledge/post/[i
   ]);
   const post = findPost(id);
   if (!post) notFound();
-  const topic = post.topic && (await topicOptions()).find(item => item.value === post.topic);
+  const topic = post.topic && (await topicOptions()).find(item =>
+    item.category === post.category && item.value === post.topic);
   const place = post.destination && destinations().find(p => p.slug === post.destination);
   const adjacent = adjacentPosts(post);
   return <main className={s.sheet}>
