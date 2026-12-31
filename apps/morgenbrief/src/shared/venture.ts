@@ -1,7 +1,7 @@
 export type Language = "DE" | "CN" | "EN";
 
 export interface Signal {
-  readonly sources: readonly { name: string; url: string; period: string }[];
+  readonly sources: readonly { name: string; url: string; period: string; event?: boolean }[];
   readonly copy: Record<Language, {
     topic: string;
     title: string;
@@ -18,5 +18,6 @@ export interface Issue {
 
 export interface VentureResponse {
   readonly issues: readonly Issue[];
-  readonly review: readonly Signal[];
+  readonly publicationDate: string;
+  readonly unavailable: boolean;
 }

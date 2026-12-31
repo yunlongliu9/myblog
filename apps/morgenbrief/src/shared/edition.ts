@@ -1,40 +1,30 @@
-export type Level = "A1" | "A2" | "B1" | "B2" | "C1";
+export const levels = ["A1", "A2", "B1", "B2", "C1"] as const;
+export type Level = typeof levels[number];
 export type TranslationLanguage = "EN" | "CN";
+export const categories = {
+  word: "词汇", pair: "动词搭配", adj: "形容词", syntax: "句式与从句"
+} as const;
 
-export interface Annotation {
-  readonly highlight: string;
-  readonly kind: "vocabulary" | "collocation" | "clause";
-  readonly note: string;
-}
-
-export interface Sentence {
-  readonly german: string;
-  readonly translations: Readonly<Record<TranslationLanguage, string>>;
-  readonly annotations: Readonly<Record<Level, Annotation>>;
-}
-
-export interface Section {
-  readonly title: string;
-  readonly titleZh: string;
-  readonly sentences: readonly Sentence[];
-}
-
-export interface StudyEntry {
-  readonly term: string;
-  readonly explanation: string;
-}
+// Only annotated sentences carry the last three fields. They also populate
+// the study cards, so the cards cannot drift away from the selected version.
+export type Sentence =
+  | readonly [german: string, english: string, chinese: string]
+  | readonly [german: string, english: string, chinese: string,
+              kind: keyof typeof categories, highlight: string, note: string];
 
 export interface Edition {
   readonly id: string;
   readonly date: string;
-  readonly title: string;
-  readonly subtitle: string;
-  readonly sections: readonly Section[];
-  readonly study: readonly {
-    title: string;
-    entries: Readonly<Record<Level, readonly StudyEntry[]>>;
-  }[];
+  readonly sourceDate: string;
   readonly sources: readonly { name: string; url: string }[];
+  readonly headlines: Record<Level, readonly [title: string, subtitle: string]>;
+  readonly sections: readonly {
+    readonly title: string;
+    readonly titleZh: string;
+    // Literal names or numbers to retain in this section in every version.
+    readonly anchors: readonly string[];
+    readonly text: Record<Level, readonly Sentence[]>;
+  }[];
 }
 
 export interface EditionResponse {

@@ -9,6 +9,7 @@ execFileSync(process.execPath, [fileURLToPath(new URL("node_modules/typescript/b
   cwd: fileURLToPath(root),
   stdio: "inherit"
 });
+await cp(new URL("content/graded.json", root), new URL("build/backend/graded.json", root));
 await cp(new URL("public/", root), new URL("build/frontend/", root), { recursive: true });
 
 await build({

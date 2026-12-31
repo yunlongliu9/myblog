@@ -5,11 +5,23 @@ import { test } from "node:test";
 import { ScheduledFeed } from "../build/backend/daily-edition-feed.js";
 import { createMorgenbriefServer } from "../build/backend/node-server.js";
 import { parseVentureFeed } from "../build/backend/venture.js";
-import { review } from "../build/backend/venture-review.js";
 
-const issue = date => ({ date, signals: structuredClone(review) });
 
-test("valid archive and trilingual review, newest issue first", () => {
+const issue = date => ({
+  date,
+  signals: ["first", "second"].map(name => ({
+    sources: [
+      { name, url: "https://example.org/" + name + "/" + date, period: date },
+      { name, url: "https://ycombinator.com/companies/" + name, period: "W24" }
+    ],
+    copy: Object.fromEntries(["CN","DE","EN"].map(lang => [lang, {
+      topic: name, title: lang + name, evidence: "event", analysis: "analysis", watch: "test"
+    }]))
+  }))
+});
+const sample = issue("2026-06-02").signals;
+
+test("valid dated radar archive, newest issue first", () => {
   const file = new URL("../../../content/morgenbrief/venture.json", import.meta.url);
   parseVentureFeed(JSON.parse(readFileSync(file, "utf8")));
   const older = issue("2026-01-02");
@@ -23,12 +35,16 @@ test("valid archive and trilingual review, newest issue first", () => {
 test("incomplete translations, unsafe URLs and duplicate coverage are rejected", () => {
   for (const change of [
     signal => delete signal.copy.CN,
+    signal => signal.sources[0].period = "2026-06-01",
+    signal => signal.sources[0].period = "W25",
+    signal => signal.sources[0].event = true,
+    signal => signal.sources[1].period = "2026-06-03",
     signal => signal.copy.EN.watch = " ",
-    signal => signal.copy.DE.title = review[1].copy.DE.title,
+    signal => signal.copy.DE.title = sample[1].copy.DE.title,
     signal => signal.sources.pop(),
     signal => signal.sources[0].url = "javascript:alert(1)",
     signal => signal.sources[0].url = "https://fake@example.org/",
-    signal => signal.sources[0].url = review[1].sources[0].url + "?utm_source=abc#title",
+    signal => signal.sources[0].url = sample[1].sources[0].url + "?utm_source=abc#title",
     signal => signal.sources[0].url = "https://ycombinator.com/companies/another"
   ]) {
     const item = issue("2026-06-02");
@@ -79,5 +95,15 @@ test("news links to the radar and serves only public assets and a read-only API"
   assert.equal((await fetch(base + "/api/venture", { method:"POST" })).status, 405);
   const api = await fetch(base + "/api/venture");
   assert.equal(api.headers.get("cache-control"), "no-store");
-  assert.deepEqual((await api.json()).review, review);
+  const result = await api.json();
+  assert.ok(!("review" in result));
+  assert.match(result.publicationDate, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(result.issues.every(item => item.date <= result.publicationDate));
+});
+
+test("a previous headline URL cannot be recycled as new with tracking parameters", () => {
+  const old = issue("2026-06-01");
+  const next = issue("2026-06-02");
+  next.signals[0].sources[0].url = old.signals[0].sources[0].url + "?utm_source=test";
+  assert.throws(() => parseVentureFeed([old, next]));
 });

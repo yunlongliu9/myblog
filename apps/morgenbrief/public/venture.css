@@ -70,3 +70,12 @@ footer {padding:28px 0 40px; font-size:14px; color:var(--muted)}
   h3 {margin-top:19px}
   .watch {padding:16px}
 }
+
+aside a.primary {color:var(--rust)}
+aside a.primary small {color:inherit; font-weight:600}
+#edition:disabled {opacity:1; color:var(--ink); cursor:default; appearance:none}
+@media(max-width:450px) {
+  #editionLabel {display:none}
+  #edition {font-size:14px}
+  aside a {flex-wrap:wrap}
+}
