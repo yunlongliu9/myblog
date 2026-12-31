@@ -38,57 +38,76 @@ curl.exe --fail http://localhost/news/api/editions
 
 Once the existing Cloudflare Tunnel is connected, the public route is https://yunlongliu.tech/news.
 
-### Automatic evening edition
+### Five German readings of each story
 
-The container reads `content/morgenbrief/latest.json` from this repository. That data file
-holds two editions per date and may include the next scheduled publication.
-New issues become eligible at 18:00 in Europe/Berlin, including daylight-saving
-changes. The previous complete issue remains available during failed updates.
-An already-open reader checks for a new issue every 20 seconds while visible.
+The two daily stories each have five authored German versions. Selecting A1, A2,
+B1, B2 or C1 replaces the headline, introduction, article text, translations and
+study material. Each version follows the same sections. A1 gives the central
+finding. A2 adds context, B1 explains how it works, B2 examines evidence and C1
+discusses assumptions and limits. Older source material carries its original date.
 
-To roll out this feed support the first time, rebuild only the `morgenbrief`
-container and restart Nginx. Updating the JSON content afterwards requires no rebuild.
+The current data file is `apps/morgenbrief/content/graded.json`. The image
+bundles it for cold starts and polls the same path on main via
+`MORGENBRIEF_FEED_URL`. The old `content/morgenbrief/latest.json` format belongs
+to earlier images. After merging this change, integrate main in the server
+checkout and rebuild the reader once. Future issues only require data updates.
 
 ```powershell
-git pull --ff-only
 docker compose up -d --build --no-deps morgenbrief
 docker compose restart nginx
+curl.exe --fail http://localhost/news/api/editions
+curl.exe --fail http://localhost/news/api/venture
 ```
+
+The public GitHub files may contain drafts. The reader releases them at
+18:00 Europe/Berlin and checks for new data every 20 seconds while visible.
+The feeds refresh independently and keep the last valid response in memory
+after a failed refresh. Run `npm ci` and `npm test` inside `apps/morgenbrief` to
+validate both files and exercise the server.
+
+#### Writing the graded feed
+
+Keep one or two complete dates in an array under 512 KiB. Each date has two
+distinct articles with IDs ending in `-1` and `-2`. Use the examples in
+`graded.json` and the types in `src/shared/edition.ts`.
+
+- Set `date` to the Berlin issue date and `sourceDate` to the lead publication
+  date. Include at least two distinct HTTPS sources. Verify dates and read the
+  originals before composing the five versions.
+- Supply a German title and deck for every level in `headlines`. Each section
+  shares German and Chinese headings plus an `anchors` list of literal names or
+  figures preserved across all five German versions in that section. At least
+  one anchor per story is required. Review claims, units, scope and uncertainty
+  by hand. The validator can check literal strings, not equivalent meanings.
+- Under each section's `text`, supply all five levels. Each sentence is
+  `[de, en, zh]` or `[de, en, zh, category, exactExcerpt, chineseNote]`.
+  Cover `word`, `pair`, `adj` and `syntax` in each version. The reader derives its
+  study cards from those excerpts. German word counts must increase. Sentence
+  ranges across the whole article are 5–9, 7–12, 9–15, 12–19 and 16–22.
+- Validate the complete candidate with `parseDailyFeed` in `src/backend/graded.ts`
+  before publication. Keep the previous pair if the candidate is incomplete.
 
 ### Venture Radar at /news/venture
 
-Open **VC 雷达** from the News header. The German view is the default.
-DE, CN and EN switch the whole issue in place. The archive selector includes a
-permanent retrospective with links to the original investor and company pages.
-YC labels such as F26 and W25 identify cohorts, not publication dates.
+The DE, CN and EN buttons switch the entire issue. The default view follows the
+latest scheduled Berlin evening, including before 18:00 the following day.
+Earlier issues appear in the archive only. An empty edition shows an explicit
+empty state. A feed error shows a separate retry message.
 
-The evening job prepares the radar independently of the two reading lessons.
-The service fetches `content/morgenbrief/venture.json` from main via
-`VENTURE_FEED_URL` and applies the same 18:00 Europe/Berlin release rule.
-The public GitHub file can contain drafts before the website releases them.
-The reader polls while visible and retains the loaded issue on a failed request.
-The server keeps the last valid response in memory. On a cold start without
-a valid feed, the retrospective remains available.
+The service reads `content/morgenbrief/venture.json` via `VENTURE_FEED_URL`.
+Keep up to 14 dates under 512 KiB. Each date has one to three signals with
+two to six HTTPS sources on at least two hosts. Lead with a new dated report
+published on the issue date. Use the actual publication date in `period`.
+Mark a supporting event date with `event: true`. Only supporting links may
+use a YC cohort such as W24 or `undated`. Never recycle a lead link across
+dates. Check dates against originals, including time zones. Separate new
+reports from old funding and clearly label commercial hypotheses.
 
-Use the same one-time Morgenbrief rebuild above. Existing Nginx routing covers
-both `/news/venture` and `/news/api/venture`. Subsequent data updates require
-no rebuild. For local tests run `npm ci` and `npm test` in `apps/morgenbrief`.
-Run `npm start` there to preview the retrospective without a remote feed.
-
-#### Daily radar data
-
-- Keep a JSON array with up to 14 distinct issue dates, newest first, below 512 KiB.
-  An empty array is the initial state. Each issue has a Berlin `date` (YYYY-MM-DD)
-  and one to three `signals`. See `apps/morgenbrief/src/shared/venture.ts`
-  and the examples in `apps/morgenbrief/src/backend/venture-review.ts`.
-- Group articles by technical question. Report what the sources actually claim,
-  give a separate interpretation and suggest a measurable engineering check.
-  Each signal needs the same five fields in DE, CN and EN, plus two to six
-  original HTTPS sources across at least two domains. Give the date or cohort
-  in `period`. Do not reuse a URL within one issue.
-- Skip unverified or repetitive items. Keep the existing data on an empty day
-  or a write conflict. The validator is `parseVentureFeed` in
-  `apps/morgenbrief/src/backend/venture.ts`.
+In each language write `topic`, `title`, `evidence`, `analysis` and `watch`.
+Focus on learning and cognition, agent governance, engineering and SaaS.
+Explain who might pay, for what and how to test the hypothesis. If no item
+qualifies, keep the archive unchanged. Validate with `parseVentureFeed` in
+`src/backend/venture.ts`.
 
 ## Franken Job Radar at /services
 

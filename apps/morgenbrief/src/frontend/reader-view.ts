@@ -1,4 +1,4 @@
-import type { Annotation, EditionResponse, Level, Sentence, TranslationLanguage } from "../shared/edition.js";
+import { categories, type EditionResponse, type Level, type Sentence, type TranslationLanguage } from "../shared/edition.js";
 import { isReadingLevel, levelHelp } from "./reading-levels.js";
 
 function required<T extends HTMLElement>(id: string): T {
@@ -14,13 +14,13 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, value = "", clas
   return node;
 }
 
-function annotate(target: HTMLElement, german: string, { highlight, kind, note }: Annotation) {
+function annotate(target: HTMLElement, [german, , , kind, highlight, note]: Sentence) {
   const start = highlight ? german.indexOf(highlight) : -1;
-  if (start < 0) {
+  if (start < 0 || !highlight) {
     target.textContent = german;
     return;
   }
-  const marked = element("span", highlight, kind === "clause" ? "clause" : "marked");
+  const marked = element("span", highlight, kind === "syntax" ? "clause" : "marked");
   if (note) marked.title = note;
   target.replaceChildren(german.slice(0, start), marked, german.slice(start + highlight.length));
 }
@@ -30,8 +30,6 @@ const languages = {
   EN: { lang: "en", label: "英语" },
   CN: { lang: "zh-CN", label: "中文" }
 } satisfies Record<TranslationLanguage, { lang: string; label: string }>;
-
-type SentenceView = { sentence: Sentence; german: HTMLElement; note: HTMLElement };
 
 type TranslationView = { button: HTMLButtonElement; text: HTMLParagraphElement };
 const translationLanguages = ["EN", "CN"] as const;
@@ -57,7 +55,6 @@ export class ReaderView {
   private readonly translationExceptions = { EN: new Set<string>(), CN: new Set<string>() };
   private readonly translationRows: Record<TranslationLanguage, TranslationView[]> = { EN: [], CN: [] };
   private progressFrame: number | undefined;
-  private sentences: SentenceView[] = [];
   private data?: EditionResponse;
 
   bind(actions: {
@@ -103,18 +100,37 @@ export class ReaderView {
 
   renderEdition(data: EditionResponse, level: Level) {
     this.data = data;
-    this.sentences = [];
-    for (const language of translationLanguages) this.translationRows[language] = [];
-    const { edition } = data;
-    this.title.textContent = edition.title;
-    required("subtitle").textContent = edition.subtitle;
-    required("issue").textContent = "TAGESBRIEFING / 每日新闻";
-    const date = dateFormat.format(new Date(edition.date + "T12:00:00Z"));
-    const count = edition.sections.reduce((total, section) => total + section.sentences.length, 0);
-    required("metadata").replaceChildren(
-      element("span", date), element("span", "·"), element("span", "约 5 分钟"), element("b", `约 ${count} 条新闻`)
-    );
+    this.renderLevel(level);
+  }
 
+  renderLevel(level: Level) {
+    this.levels.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.level === level)));
+    required("levelHelp").textContent = levelHelp[level];
+    if (!this.data) return;
+    const { edition, navigation } = this.data;
+    const sameArticle = this.body.dataset.article === edition.id;
+    const offset = required("readerBar").offsetHeight + required("translationBar").offsetHeight;
+    const anchor = sameArticle && this.body.getBoundingClientRect().top < offset
+      ? [...document.querySelectorAll<HTMLElement>(".chapter, #study")]
+        .filter(node => node.getBoundingClientRect().top <= offset + 8).at(-1)
+      : undefined;
+    const before = anchor?.getBoundingClientRect().top;
+    this.body.dataset.article = edition.id;
+    for (const language of translationLanguages) this.translationRows[language] = [];
+    const [title, subtitle] = edition.headlines[level];
+    this.title.textContent = title;
+    required("subtitle").textContent = subtitle;
+    required("issue").textContent = "MORGENBRIEF  /  0" + navigation.position + "  ·  " + level;
+    const date = dateFormat.format(new Date(edition.date + "T12:00:00Z"));
+    const lines = edition.sections.flatMap(section => section.text[level]);
+    const count = lines.reduce((n, row) => n + row[0].trim().split(/\s+/).length, 0);
+    required("metadata").replaceChildren(
+      element("span", date),
+      element("span", edition.sourceDate < edition.date ? "回顾 · 原文 " + edition.sourceDate : "当日原文", "source-date"),
+      element("b", level + " · " + count + " 词 · " + lines.length + " 句")
+    );
+    required("version").textContent = level + " 德语正文";
+    let number = 0;
     const contents = required("contents");
     const chapters = document.createDocumentFragment();
     const links = document.createDocumentFragment();
@@ -130,9 +146,9 @@ export class ReaderView {
       const link = element("a", section.titleZh);
       link.href = "#" + chapter.id;
       links.append(link);
-      section.sentences.forEach((sentence, sentenceIndex) => {
-        const id = `edition-${edition.id}-${sectionIndex}-${sentenceIndex}`;
-        chapter.append(this.renderSentence(sentence, id, sentenceIndex));
+      section.text[level].forEach(sentence => {
+        const id = `edition-${edition.id}-${level}-${number}`;
+        chapter.append(this.renderSentence(sentence, id, number++));
       });
       chapters.append(chapter);
     });
@@ -146,31 +162,26 @@ export class ReaderView {
       item.append(link);
       return item;
     }));
-    this.renderLevel(level);
-  }
-
-  renderLevel(level: Level) {
-    this.levels.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.level === level)));
-    required("levelHelp").textContent = levelHelp[level];
-    for (const { sentence, german, note } of this.sentences) {
-      const annotation = sentence.annotations[level];
-      annotate(german, sentence.german, annotation);
-      note.textContent = annotation.note;
-      note.hidden = !annotation.note;
-    }
-    if (!this.data) return;
     required("studyLevel").textContent = level;
-    required("studyGrid").replaceChildren(...this.data.edition.study.map(({ title, entries }) => {
+    required("studyGrid").replaceChildren(...Object.entries(categories).map(([kind, label]) => {
       const panel = element("section", "", "panel");
       const list = element("dl");
-      for (const { term, explanation } of entries[level]) {
-        const name = element("dt", term);
-        name.lang = "de";
-        list.append(name, element("dd", explanation));
+      for (const row of lines) {
+        if (row.length === 6 && row[3] === kind) {
+          const term = element("dt", row[4]);
+          term.lang = "de";
+          list.append(term, element("dd", row[5]));
+        }
       }
-      panel.append(element("h3", title), list);
+      panel.append(element("h3", label), list);
       return panel;
     }));
+    if (anchor && before !== undefined) {
+      // Paragraphs expand, so keep the equivalent section in sight.
+      const current = required(anchor.id).getBoundingClientRect();
+      const target = Math.max(before, offset - current.height + 70);
+      window.scrollBy({ top: current.top - target, behavior: "instant" });
+    }
     this.scheduleProgress();
   }
 
@@ -197,7 +208,7 @@ export class ReaderView {
       const translation = element("p", "", "translation");
       translation.id = id + "-" + code;
       translation.lang = lang;
-      translation.append(element("b", code), sentence.translations[code]);
+      translation.append(element("b", code), sentence[code === "EN" ? 1 : 2]);
       button.setAttribute("aria-label", `${label}翻译，第 ${index + 1} 句`);
       button.setAttribute("aria-controls", translation.id);
       const row = { button, text: translation };
@@ -215,7 +226,9 @@ export class ReaderView {
     }
 
     block.append(note);
-    this.sentences.push({ sentence, german, note });
+    annotate(german, sentence);
+    note.textContent = sentence[5] ?? "";
+    note.hidden = !sentence[5];
     return block;
   }
 

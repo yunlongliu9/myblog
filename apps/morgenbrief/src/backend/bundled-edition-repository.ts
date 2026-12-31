@@ -1,7 +1,7 @@
 import type { Edition } from "../shared/edition.js";
 import type { EditionRepository } from "./edition-service.js";
 import { catalog } from "./editions.js";
-import type { DailyEditionFeed } from "./daily-edition-feed.js";
+import { isReleased, type DailyEditionFeed } from "./daily-edition-feed.js";
 
 export class BundledEditionRepository implements EditionRepository {
   constructor(private readonly feed?: DailyEditionFeed) {}
@@ -9,7 +9,7 @@ export class BundledEditionRepository implements EditionRepository {
   private async editions(): Promise<readonly Edition[]> {
     const published = await this.feed?.released() ?? [];
     const publishedDates = new Set(published.map(edition => edition.date));
-    return [...catalog.filter(edition => !publishedDates.has(edition.date)), ...published];
+    return [...catalog.filter(edition => isReleased(edition.date, new Date()) && !publishedDates.has(edition.date)), ...published];
   }
 
   async latestDate(): Promise<string | null> {
