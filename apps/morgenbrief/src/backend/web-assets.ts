@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 export const webAssets = {
   "/venture": { file: "venture.html", type: "text/html; charset=utf-8" },
   "/venture/": { file: "venture.html", type: "text/html; charset=utf-8" },
@@ -12,6 +14,13 @@ export const webAssets = {
 
 export type AssetFile = typeof webAssets[keyof typeof webAssets]["file"];
 
+const aliases: Record<string, string> = JSON.parse(
+  readFileSync(new URL("./assets.json", import.meta.url), "utf8")
+);
+
 export function getWebAsset(path: string) {
-  if (Object.hasOwn(webAssets, path)) return webAssets[path as keyof typeof webAssets];
+  const versioned = Object.hasOwn(aliases, path);
+  const key = versioned ? aliases[path] : path;
+  if (!Object.hasOwn(webAssets, key)) return;
+  return { ...webAssets[key as keyof typeof webAssets], versioned };
 }

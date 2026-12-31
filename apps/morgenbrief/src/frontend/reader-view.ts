@@ -92,9 +92,9 @@ export class ReaderView {
     }
   }
 
-  showError() {
+  showError(message: string, failures: number) {
     this.feedback.hidden = false;
-    this.feedbackText.textContent = "简报加载失败，请重试。";
+    this.feedbackText.textContent = failures > 1 ? `第 ${failures} 次加载失败。${message}` : message;
     this.retry.hidden = false;
   }
 

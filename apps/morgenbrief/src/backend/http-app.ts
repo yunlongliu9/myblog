@@ -18,7 +18,10 @@ export function createHttpApp(loadAsset: (file: AssetFile) => Promise<BodyInit>)
 
     try {
       const body = method === "HEAD" ? null : await loadAsset(asset.file);
-      return new Response(body, { headers: { "Content-Type": asset.type } });
+      return new Response(body, { headers: {
+        "Content-Type": asset.type,
+        "Cache-Control": asset.versioned ? "public, max-age=31536000, immutable" : "no-store"
+      } });
     } catch (cause) {
       console.error("Could not load web asset", cause);
       return new Response("Internal server error", { status: 500 });
