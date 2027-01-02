@@ -5,6 +5,16 @@ services:
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
 
+  research:
+    build:
+      context: ./apps/research
+    restart: unless-stopped
+    environment:
+      RESEARCH_PASSWORD: ${RESEARCH_PASSWORD:-}
+      RESEARCH_HOUR: ${RESEARCH_HOUR:-18}
+    volumes:
+      - research-data:/data
+
   morgenbrief:
     build:
       context: ./apps/morgenbrief
@@ -47,10 +57,12 @@ services:
     depends_on:
       - web
       - morgenbrief
+      - research
       - franken-job-radar
       - cover-letter
       - extensions
 
 volumes:
+  research-data:
   franken-job-radar-data:
   extensions-data:
