@@ -125,6 +125,29 @@ curl.exe --fail http://localhost/services
 curl.exe --fail http://localhost/services/franken-job-radar/api/status
 ```
 
+## Study Shelf at /services/extensions/
+
+The private [Study Shelf](apps/extensions/README.md) saves links, original files,
+transcripts and reading notes. Services has German, Chinese and English entries.
+The reader is in Chinese. The application is imported from
+[extensions at 6a9dfb8](https://github.com/yunlongliu9/extensions/commit/6a9dfb8f191418553439294e8f176da768a9f9fc).
+The optional browser extension is in `apps/extensions/browser`. Phones can use the web page directly.
+
+On the Windows host, run the following from the main checkout in PowerShell.
+
+```powershell
+git pull --ff-only
+if ($LASTEXITCODE -eq 0) { .\start-study-shelf.cmd }
+```
+
+The script validates the Compose configuration, builds the web and extensions
+services, recreates Nginx, checks the local route and prints the owner password
+in your terminal. Keep it private. Open the public route over HTTPS.
+To view the generated password again, run `docker compose exec extensions cat /data/owner-key`.
+An optional `EXTENSIONS_PASSWORD` in the ignored root `.env` overrides this password.
+The separate `extensions-data` volume holds the only copy of uploads and the
+database. Back it up before moving hosts. Never commit it or share terminal output.
+
 ## Supermarket offers at /service/food
 
 [Open the offers page](https://yunlongliu.tech/service/food/). Nginx serves the page and

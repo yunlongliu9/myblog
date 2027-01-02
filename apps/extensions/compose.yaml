@@ -1,0 +1,13 @@
+services:
+  shelf:
+    build: .
+    environment:
+      EXTENSIONS_PASSWORD: ${EXTENSIONS_PASSWORD:-}
+      SHELF_HTTPS: "0"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3100:3000"
+    volumes:
+      - shelf-data:/data
+volumes:
+  shelf-data:

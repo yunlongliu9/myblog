@@ -1,5 +1,8 @@
 {
   "Services": {
+    "shelfTitle": "Lernsammlung",
+    "shelfDescription": "Links und Dateien privat speichern, Transkripte lesen und wichtige Textstellen wiederfinden.",
+    "openShelf": "Lernsammlung öffnen",
     "letterTitle": "Anschreiben",
     "letterDescription": "Erstelle ein passendes deutsches oder englisches Anschreiben aus deinem Profil und einer Stellenanzeige.",
     "openLetter": "Anschreiben erstellen",

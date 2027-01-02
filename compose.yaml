@@ -27,6 +27,16 @@ services:
       COVER_LETTER_WEB_RESEARCH: ${COVER_LETTER_WEB_RESEARCH:-0}
       COVER_LETTER_MODEL: ${COVER_LETTER_MODEL:-gemini-4-hydrogen}
 
+  extensions:
+    build:
+      context: ./apps/extensions
+    restart: unless-stopped
+    environment:
+      EXTENSIONS_PASSWORD: ${EXTENSIONS_PASSWORD:-}
+      SHELF_PATH: /services/extensions/
+    volumes:
+      - extensions-data:/data
+
   nginx:
     image: nginx:alpine
     restart: unless-stopped
@@ -39,6 +49,8 @@ services:
       - morgenbrief
       - franken-job-radar
       - cover-letter
+      - extensions
 
 volumes:
   franken-job-radar-data:
+  extensions-data:

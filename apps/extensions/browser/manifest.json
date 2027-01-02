@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "学习收藏夹 · Study Shelf",
+  "description": "一键带入当前链接、选中文字或 B 站可用字幕，在个人收藏夹中确认保存。",
+  "version": "1.0.0",
+  "action": {"default_title": "收藏到学习收藏夹"},
+  "background": {"service_worker": "save.js"},
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://api.bilibili.com/*", "https://*.hdslb.com/*"],
+  "content_scripts": [{
+    "matches": ["https://yunlongliu.tech/services/extensions/*"],
+    "js": ["receive.js"],
+    "run_at": "document_idle"
+  }]
+}

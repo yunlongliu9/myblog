@@ -1,5 +1,8 @@
 {
   "Services": {
+    "shelfTitle": "Study Shelf",
+    "shelfDescription": "Save links and files for later. Read transcripts, highlights and full text in a private collection.",
+    "openShelf": "Open Study Shelf",
     "letterTitle": "Cover Letter",
     "letterDescription": "Draft a tailored German or English cover letter from your background and a job posting.",
     "openLetter": "Open cover letter tool",

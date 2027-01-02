@@ -12,3 +12,8 @@ node_modules
 
 .env
 .env.*
+
+apps/extensions/data
+apps/extensions/.env*
+apps/extensions/.venv
+apps/extensions/**/__pycache__

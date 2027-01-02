@@ -24,6 +24,12 @@ export default async function ServicesPage() {
       href: "/service/food/",
       action: t("openFood"),
     },
+    {
+      title: t("shelfTitle"),
+      description: t("shelfDescription"),
+      href: "/services/extensions/",
+      action: t("openShelf"),
+    },
   ];
 
   return (

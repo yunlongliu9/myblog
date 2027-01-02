@@ -1,5 +1,8 @@
 {
   "Services": {
+    "shelfTitle": "学习收藏夹",
+    "shelfDescription": "收藏视频、文章与文件，查看完整字幕、重点摘录和原文。仅限本人访问。",
+    "openShelf": "打开收藏夹",
     "letterTitle": "求职信",
     "letterDescription": "结合个人背景和岗位描述生成德语或英语求职信。",
     "openLetter": "打开求职信工具",
