@@ -164,3 +164,24 @@ docker compose up -d --no-deps --force-recreate nginx
 ```
 
 Use HTTPS to open the tool on the public site.
+
+## Research at /research/
+
+[Research](apps/research/README.md) runs its own daily collector and stores the
+paper files and SQLite index together on the named volume `research-data`.
+The desktop and mobile links open the same reader through Nginx.
+
+On the existing Windows Compose host, run the following in the myblog checkout
+on main. This rebuilds just the two affected applications and reloads the proxy
+without rebuilding the other services.
+
+```powershell
+git pull --ff-only
+docker compose up -d --no-deps --build research web
+docker compose up -d --no-deps --force-recreate nginx
+curl.exe --fail http://localhost/research/health
+docker compose exec research cat /data/owner-key
+```
+
+The last command shows the generated private owner password in your terminal.
+Omit it if you set RESEARCH_PASSWORD in .env. Keep it private.

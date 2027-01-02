@@ -13,6 +13,7 @@ type NavItem = {
 type MobileMenuProps = {
   knowledgeLabel: string;
   exploreLabel: string;
+  researchLabel: string;
   newsLabel: string;
   knowledgeItems: NavItem[];
   exploreItems: NavItem[];
@@ -22,6 +23,7 @@ type MobileMenuProps = {
 export default function MobileMenu({
   knowledgeLabel,
   exploreLabel,
+  researchLabel,
   newsLabel,
   knowledgeItems,
   exploreItems,
@@ -120,6 +122,10 @@ useEffect(() => {
 
             <a href="/news" className="font-semibold hover:text-blue-500">
               {newsLabel}
+            </a>
+
+            <a href="/research/" className="font-semibold hover:text-blue-500">
+              {researchLabel}
             </a>
 
             {navItems.map((item) => (

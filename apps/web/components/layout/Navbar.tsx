@@ -41,12 +41,16 @@ export default async function Navbar() {
         </Link>
 
         {/* PC 端导航 */}
-        <div className="desktop-nav items-center gap-8">
+        <div className="desktop-nav items-center gap-4 xl:gap-8">
           <Dropdown label={t("knowledge")} items={knowledgeItems} />
           <Dropdown label={t("explore")} items={exploreItems} />
 
           <a href="/news" className="transition-colors hover:text-blue-500">
             {t("news")}
+          </a>
+
+          <a href="/research/" className="transition-colors hover:text-blue-500">
+            {t("research")}
           </a>
 
           {navItems.map((item) => (
@@ -74,6 +78,7 @@ export default async function Navbar() {
           <MobileMenu
             knowledgeLabel={t("knowledge")}
             exploreLabel={t("explore")}
+            researchLabel={t("research")}
             newsLabel={t("news")}
             knowledgeItems={knowledgeItems}
             exploreItems={exploreItems}

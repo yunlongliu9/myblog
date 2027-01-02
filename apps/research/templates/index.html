@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="{{ 'zh-CN' if lang=='cn' else lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t.title }} · Yunlong Liu</title>
+  <link rel="stylesheet" href="/research/static/reader.css">
+  <script defer src="/research/static/reader.js"></script>
+</head>
+<body data-running="{{ running|int }}" data-owner="{{ owner|int }}" data-last="{{ last.id or 0 }}"
+      data-failed="{{ t.failed }}" data-invalid="{{ t.invalid }}" data-limit="{{ t.limit }}" data-loading="{{ t.running }}">
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/">← &nbsp;Yunlong Liu</a>
+      <nav class="langs">
+        <button id="logout" {{ "hidden" if not owner }}>{{ t.logout }}</button>
+        {% for code,label in [('de','DE'),('en','EN'),('cn','中文')] %}
+        <a href="{{ href(lang=code,page=page) }}" {% if lang==code %}aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="hero">
+      <div>
+        <h1>{{ t.title }}</h1>
+        <div class="meta">{{ t.daily }} {{ hour }} · Berlin &nbsp; / &nbsp; {{ t.last }} {{ local_time(last.finished) }}</div>
+      </div>
+      <button id="update" class="primary" {{ 'disabled' if running }}><span aria-hidden="true">↻</span> {{ t.running if running else t["update"] }}</button>
+    </div>
+    <div class="summary">
+      <div>
+        <strong>{{ saved }} {{ t.files }}</strong>
+        {% if last %} · {% if last.id==1 %}{{ t.baseline }}{% else %}{{ t.last }}{% endif %}
+        +{{ last.added }} {{ t.added }} · {{ last.changed }} {{ t.changed }}{% endif %}
+        {% if pending %} · <span class="warn">{{ pending }} {{ t.pending }}</span>{% endif %}
+      </div>
+      <details>
+        <summary>{% if last.errors %}<span class="warn">{{ last.errors }} {{ t.partial }} · </span>{% endif %}{{ t.sources }} ({{ sources|length }})</summary>
+        <div class="feeds">
+          {% for s in sources %}
+          {% set f=feeds.get(s.key) %}
+          <div><a href="{{ s.url if s.kind!='papers' else 'https://arxiv.org/' }}" target="_blank" rel="noopener">{{ s.lab }} · {{ t[s.topic] if s.kind=='papers' else t[s.kind] }} {{ s.key[-4:] if s.key.startswith('hctl-') }}</a>
+            <small {% if f and f.error %}class="warn"{% endif %}>{{ (f.error or '') if f else '' }} {{ local_time(f.checked) if f else '—' }}</small>
+          </div>
+          {% endfor %}
+        </div>
+      </details>
+    </div>
+    <div id="status" role="status">{{ t.running if running else (t.failed if failed else '') }}</div>
+    <nav class="tabs">
+      {% for k in kinds %}
+      <a href="{{ href(kind=k,lab='',files=0) }}" {% if kind==k %}aria-current="page"{% endif %}>{{ t[k] }} <small>{{ counts.get(k,0) }}</small></a>
+      {% endfor %}
+    </nav>
+    <nav class="topics">
+      {% for k in ['','agent','trace'] %}
+      <a href="{{ href(topic=k) }}" class="{{ k }}" {% if topic==k %}aria-current="true"{% endif %}>{{ t[k or 'all'] }}</a>
+      {% endfor %}
+    </nav>
+    <form class="tools" method="get" action="/research/">
+      <input type="hidden" name="lang" value="{{ lang }}">
+      <input type="hidden" name="kind" value="{{ kind }}">
+      <input type="hidden" name="topic" value="{{ topic }}">
+      <div class="search"><input type="search" name="q" value="{{ q }}" placeholder="{{ t.search }}" aria-label="{{ t.search }}" maxlength="100">
+        <button type="submit">{{ t.submit }}</button>
+      </div>
+      {% if kind!='papers' %}
+      <select name="lab" aria-label="{{ t.labs }}"><option value="">{{ t.labs }}</option>
+        {% for name in labs %}<option {{ 'selected' if name==lab }}>{{ name }}</option>{% endfor %}
+      </select>
+      {% endif %}
+      {% if kind!='news' %}<label><input type="checkbox" name="files" value="1" {{ 'checked' if files }}> {{ t.only }}</label>{% endif %}
+      <label><input type="checkbox" name="recent" value="1" {{ 'checked' if recent }}> {{ t.new }}</label>
+    </form>
+    <div class="count">{{ total }} {{ t.results }} {% if q or lab or recent or files or topic %}· <a href="{{ href(topic='',lab='',files=0,recent=0,q='') }}">{{ t.reset }}</a>{% endif %}
+      {% if kind!='papers' %} &nbsp; {{ t.groupHint }}{% endif %}
+    </div>
+    <section>
+      {% for row in rows %}
+      <article>
+        <div class="entry">
+          <div class="line"><b class="{{ row.topic }}">{{ 'Agent' if row.topic=='agent' else 'TraceLens' }}</b>
+            <span>{{ row.lab }} {{ row.version }}</span>
+            {% if row.dated %}<span>{{ t.year if row.dated|length==4 }} {{ row.dated[:10] }}</span>{% endif %}
+            {% if kind!='papers' %}<span>{{ t.observed }} {{ local_time(row.observed)[:10] }}</span>{% endif %}
+          </div>
+          <h2><a href="{{ row.url }}" target="_blank" rel="noopener">{{ row.title }}</a></h2>
+          {% if row.detail %}<p>{{ row.detail }}</p>{% endif %}
+        </div>
+        <div class="actions">
+          {% if row.digest %}
+          <a class="pdf" href="/research/file/{{ row.id }}">↓ {{ t.download }}</a>
+          <small>{{ '%.1f'|format(row.size / 1048576) }} MB</small>
+          {% elif row.pdf or row.lookup_error %}
+          <small class="warn">{{ t.pending }} {{ row.issue or row.lookup_error or '' }}{% if row.issue or row.lookup_error %}<br>{{ t.retry }}{% endif %}</small>
+          {% elif kind=='papers' %}<small class="warn">{{ t.withdrawn }}</small>
+          {% elif kind=='progress' %}<small>{{ t.unavailable }}</small>{% endif %}
+          <a class="original" href="{{ row.url }}" target="_blank" rel="noopener">{{ t.source }} ↗︎</a>
+        </div>
+      </article>
+      {% else %}
+      <p class="empty">{{ t.first if running and not last else t.empty }}</p>
+      {% endfor %}
+    </section>
+    {% if pages>1 %}
+    <nav class="pagination">
+      {% if page>1 %}<a href="{{ href(page=page-1) }}">← {{ t.prev }}</a>{% endif %}
+      <span>{{ page }} / {{ pages }}</span>
+      {% if page<pages %}<a href="{{ href(page=page+1) }}">{{ t.next }} →</a>{% endif %}
+    </nav>
+    {% endif %}
+  </main>
+  <dialog>
+    <form id="login">
+      <h2>{{ t.owner }}</h2>
+      <label>{{ t.key }}<input required type="password" maxlength="512" autocomplete="current-password"></label>
+      <p role="alert"></p>
+      <div><button type="button" id="cancel">{{ t.cancel }}</button><button type="submit" class="primary">{{ t.login }}</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
